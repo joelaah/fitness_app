@@ -2686,7 +2686,7 @@ const RESOURCES = {"icons/Icon-maskable-192.png": "c457ef57daa1d16f64b27b786ec2e
 "assets/AssetManifest.bin.json": "80899db6fd275ee900e3042796d03393",
 "assets/NOTICES": "5d0a856ea6d4903ab245049fd30a3031",
 "assets/shaders/ink_sparkle.frag": "ecc85a2e95f5e9f53123dcaf8cb9b6ce",
-"flutter_bootstrap.js": "f910f577f68d7794ddda624426095d29",
+"flutter_bootstrap.js": "bba63299fb7006ed16619cea1ecd21bd",
 "favicon.png": "5dcef449791fa27946b3d35ad8803796",
 "flutter.js": "83d881c1dbb6d6bcd6b42e274605b69c",
 "splash/img/dark-4x.png": "f2231da9061f4fa0497aec375a8bf9c7",
