@@ -47,5 +47,9 @@
 		<true/>
 		<key>UIStatusBarHidden</key>
 		<false/>
+		<key>NSCameraUsageDescription</key>
+		<string>PulseFit AI requires access to your camera to scan meal photos for instant nutrition analysis.</string>
+		<key>NSPhotoLibraryUsageDescription</key>
+		<string>PulseFit AI requires access to your photo library to select meal photos for nutritional tracking.</string>
 	</dict>
 </plist>
