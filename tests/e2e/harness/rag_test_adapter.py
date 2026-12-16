@@ -22,7 +22,7 @@ try:
     if not os.getenv("RAG_LIVE_NETWORK"):
         import json as _json
         def _mock_retrieve(*args, **kwargs):
-            return ["Compound movements trigger higher systemic hormonal response."]
+            return "Compound movements trigger higher systemic hormonal response."
         def _mock_generate(*args, **kwargs):
             return _json.dumps({
                 "summary": {
