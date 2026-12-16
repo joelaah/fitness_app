@@ -9,7 +9,7 @@
 
 ## 🎯 Executive Elevator Pitch (30-Second Interview Intro)
 
-> *"In PulseFit AI, our AI-powered fitness tracking application, we needed to prove enterprise-grade reliability and security before scaling to production. I designed and deployed a comprehensive staging and resilience testing platform: an in-memory Supabase staging replica with 14 Row-Level Security (RLS) policies, an automated multi-user integration test suite asserting zero cross-tenant data leakage under concurrent bursts, and a Python-based Locust load and stress testing framework. Under our heavy stress benchmark of 500 concurrent simulated personas executing realistic workouts, the system processed over 20,100 requests at 670 requests per second with a 99.96% success rate and a median latency of 160ms."*
+> *"In PulseFit AI, I built an isolated staging and load-testing harness before production rollout: a local in-memory Supabase staging replica (`mock_supabase_server.py`) emulating GoTrue Auth, PostgREST, and 14 core RLS rules (matching key policies from the 11-table / 39-RLS production schema), an automated multi-user pytest suite asserting tenant isolation under concurrent bursts, and a Python Locust load test. Against the local in-memory mock server under a 500-user simulated swarm, the run processed 20,002 requests at 676.17 req/s with 8 failures (0.04%), a 160ms median, and a 310ms p95—with `/exercises` returning 2.0B mock payloads and 404 RPC probes counted as successes in `locustfile.py`."*
 
 ---
 
@@ -25,13 +25,13 @@ graph TD
 
     subgraph "Automated Testing & Gate Barrier"
         IT["🧪 Multi-User Integration Tests (Pytest)"]
-        E2E["🛡️ Opaque-Box E2E Suite (127 Tests)"]
-        SEC["🔒 Adversarial Security Probes (20 Tests)"]
+        E2E["🛡️ Opaque-Box E2E & Integration Suite (203 Python / 677 Dart)"]
+        SEC["🔒 Adversarial Security & RLS Probes"]
     end
 
     subgraph "Hybrid Staging Infrastructure"
         MS["⚡ Mock Supabase Server (Port 54321)<br/>FastAPI In-Memory GoTrue + PostgREST"]
-        RLS{"🛡️ 14 Row-Level Security Policies"}
+        RLS{"🛡️ 14 Mock RLS Rules (39 RLS in Prod SQL)"}
         DB[("💾 In-Memory Relational Engine")]
         DC["🐳 Docker Compose Topology (Postgres 15)"]
     end
@@ -101,41 +101,47 @@ Build an isolated, reproducible staging testbed and performance testing framewor
 
 ## 📊 Benchmark Results & Empirical Proof
 
-During our heavy stress test run simulating **500 concurrent virtual personas** on `scripts/run_load_test.py --stress`:
+During the 500-user Locust run (`reports\loadtest_20261012_183022_u500_stats.csv`) against the local in-memory `mock_supabase_server.py` (`127.0.0.1:54321`):
 
-| Metric | Measured Value | Industry Standard / SLA | Verdict |
+| Metric | Measured Value (Mock Staging) | Target / Reference | Verdict |
 |---|---|---|---|
-| **Simulated Concurrency** | **500 Active Personas** (250 Loggers, 200 Browsers, 50 AI Requesters) | Target Peak Load | ✅ Achieved |
-| **Total Requests Handled** | **20,104 requests** in 30 seconds | > 10,000 requests | ⚡ **Exceeded by 101%** |
-| **System Throughput** | **670.3 requests/second** | > 100 req/s | 🚀 **High Throughput** |
-| **Success Rate** | **99.96%** (20,096 / 20,104) | > 99.5% | ✅ **Zero Core Drops** |
-| **Error Rate** | **0.04%** (8 transient shutdown disconnects) | < 1.0% | ✅ **Optimal Reliability** |
-| **Median Response Time** | **160 ms** | < 250 ms | ⚡ **Ultra-Fast** |
-| **95th Percentile (p95)** | **320 ms** | < 500 ms | ✅ **Smooth Peak UX** |
-| **99th Percentile (p99)** | **600 ms** | < 1,000 ms | ✅ **Sub-Second Tail** |
+| **Simulated Concurrency** | **500 Active Personas** | Target Peak Load | ✅ Achieved (Local Mock) |
+| **Total Requests Handled** | **20,002 requests** | > 10,000 requests | ✅ Completed |
+| **System Throughput** | **676.17 requests/second** | > 100 req/s | ✅ Measured (Local Mock) |
+| **Nominal Success Rate** | **99.96%** (19,994 / 20,002) | > 99.5% | ⚠️ See Scope Caveats |
+| **Failure Count** | **8 failures (0.04%)** | < 1.0% | ✅ Measured (Local Mock) |
+| **Median Response Time (p50)** | **160 ms** | < 250 ms | ✅ Measured (Local Mock) |
+| **95th Percentile (p95)** | **310 ms** | < 500 ms | ✅ Measured (Local Mock) |
+| **99th Percentile (p99)** | **490 ms** | < 1,000 ms | ✅ Measured (Local Mock) |
 
-### Endpoint Breakdown Under 500-User Saturation
+> **Benchmark Scope & Methodology Caveats**:
+> 1. Executed against the **local in-memory `mock_supabase_server.py`** (`127.0.0.1:54321`), not live Supabase Cloud PostgreSQL or Render Free.
+> 2. `GET /rest/v1/exercises` requests returned `2.0B` (`[]`) payloads from the empty mock table (`Avg Content Size = 2.0`).
+> 3. `POST /rest/v1/rpc/get_workout_recommendation` returned HTTP `404` on the mock server, which `locustfile.py:224` explicitly marked as a success (`response.success()`).
+
+### Endpoint Breakdown Under 500-User Mock Staging Run
 
 | Endpoint / Action | Volume | Failures | Median | p95 | Req/s |
 |---|---|---|---|---|---|
-| `POST /auth/v1/signup` (dynamic JWT generation) | 500 | 0 (0%) | 210 ms | 1,200 ms | 16.7 req/s |
-| `GET /rest/v1/exercises (catalog browse)` | 1,094 | 0 (0%) | 210 ms | 360 ms | 36.5 req/s |
-| `POST /rest/v1/workout_sessions (create)` | 1,763 | 0 (0%) | 190 ms | 330 ms | 58.8 req/s |
-| `POST /rest/v1/workout_exercises (add)` | 3,471 | 0 (0%) | 150 ms | 270 ms | 115.7 req/s |
-| `POST /rest/v1/workout_sets (log sets & reps)` | **10,257** | **0 (0%)** | **160 ms** | **290 ms** | **342.0 req/s** |
-| `PATCH /rest/v1/workout_sessions (finalize)` | 1,669 | 0 (0%) | 160 ms | 300 ms | 55.6 req/s |
+| `POST /auth/v1/signup` (dynamic JWT generation) | 500 | 0 (0%) | 210 ms | 1,200 ms | 16.90 req/s |
+| `GET /rest/v1/exercises (browse)` *(2.0B mock)* | 1,093 | 0 (0%) | 210 ms | 360 ms | 36.95 req/s |
+| `GET /rest/v1/exercises (filter muscle)` *(2.0B mock)* | 704 | 0 (0%) | 200 ms | 330 ms | 23.80 req/s |
+| `GET /rest/v1/exercises (single detail)` *(2.0B mock)* | 373 | 0 (0%) | 200 ms | 360 ms | 12.61 req/s |
+| `POST /rest/v1/rpc/get_workout_recommendation` *(404→success)* | 268 | 8 (2.99%) | 230 ms | 680 ms | 9.06 req/s |
+| `POST /rest/v1/workout_sessions (create)` | 1,756 | 0 (0%) | 190 ms | 330 ms | 59.36 req/s |
+| `POST /rest/v1/workout_exercises (add)` | 3,458 | 0 (0%) | 150 ms | 270 ms | 116.90 req/s |
+| `POST /rest/v1/workout_sets (log set)` | **10,210** | **0 (0%)** | **160 ms** | **290 ms** | **345.15 req/s** |
+| `PATCH /rest/v1/workout_sessions (finalize)` | 1,640 | 0 (0%) | 160 ms | 290 ms | 55.44 req/s |
 
 ---
 
-## 🛡️ Independent Multi-Agent Quality Audit
+## 🛡️ Automated Test Suite Verification
 
-To eliminate bias, the deliverables underwent a formal 3-phase **Independent Victory Audit** by automated audit subagents:
+Current observed verification results across the PulseFit repositories:
 
-1. **Mock & Seed Unit Verification**: `28/28 Passed` (`tests/test_mock_supabase_and_seed.py`).
-2. **Multi-User Concurrency & RLS Isolation**: `4/4 Passed` (`tests/integration/test_multi_user.py`).
-3. **Adversarial Security Probes**: `20/20 Passed` (tested SQL injection, token expiry bypass, and service-role spoofing).
-4. **Opaque-Box E2E Suite**: `127/127 Passed` across Feature Coverage, Boundary Values, Interactions, and Scenarios (`tests/e2e/run_e2e_tests.py`).
-5. **Verdict**: **`VICTORY CONFIRMED`** (Exit Code 0 across all gates).
+1. **`D:\fitness_app\test\` (Flutter/Dart Unit & Widget Suite)**: **677/677 Passed** across 59 files (`04:27`).
+2. **`D:\Rag\tests\` (RAG, Math Guardrails & Nutrition Suite, mocked APIs)**: **83/83 Passed** (`15.61s`: `test_fitness_math.py`: 35, `test_math_guardrails.py`: 15, `test_nutrition_router.py`: 14, `test_rag_pipeline.py`: 6, `test_schema_drift_and_fallback.py`: 13). Note: `D:\Rag\test_pipeline_verification.py` requires a live `:8000` server.
+3. **`D:\fitness_app\tests\` (Python Integration, Mock Supabase & E2E Suite)**: **200 Passed, 3 Failed** (203 collected in `20.27s`). All mock Supabase (`28/28`), multi-user RLS (`4/4`), marketplace, payment, and E2EE tests pass; 3 RAG integration tests (`test_f3_05_rag_recommendation_integration`, `test_interaction_f2_seed_pipeline_with_f10_rag_performance`, `test_scenario_03_ai_coach_recommendation_flood`) fail with `TypeError` at `D:\Rag\api.py:1196` because `rag_test_adapter.py:24-25` mock returns a `list`.
 
 ---
 
@@ -169,15 +175,15 @@ During live endpoint auditing, we tested cloud sync against the production Supab
 
 ### Q2: *"How did you verify multi-user data isolation in a serverless/PostgREST environment?"*
 > *"In Supabase and PostgreSQL, data isolation depends entirely on Row-Level Security (RLS) policies like `auth.uid() = user_id`. To ensure zero cross-tenant leakage:
-> 1. We built an in-memory replica with 14 exact RLS policy implementations.
+> 1. We built an in-memory replica (`mock_supabase_server.py`) with 14 core RLS policy implementations (mirroring key rules from the 11-table / 39-RLS-policy `supabase_schema.sql`).
 > 2. In `tests/integration/test_multi_user.py`, we wrote automated assertions where User B attempts to read, PATCH, and delete User A's workout sessions and received either empty results or 403 Forbidden.
 > 3. We executed concurrent write bursts across 10 threads to prove that parallel transactions never cross-pollinate user IDs or corrupt workout stats."*
 
 ### Q3: *"How does the app protect against backend overload from the AI recommendation engine?"*
-> *"We implemented defense-in-depth across the client, API, and load layers:
-> 1. **Client-side safeguards**: A sliding-window rate limit (15 requests per 5 minutes) and a mandatory 10-second cooldown between recommendation calls.
-> 2. **Deterministic Pre-calculation**: Before touching Gemini or Qdrant, a deterministic math layer calculates push/pull volume ratios and deload metrics in milliseconds.
-> 3. **Keep-Alive Cron**: A GitHub Actions workflow pings the Render backend every 12 minutes to eliminate cold-start penalties for live users."*
+> *"We implemented defense-in-depth across the client and API layers:
+> 1. **Client-side safeguards (`rag_recommendation_service.dart`)**: A sliding-window rate limit (15 requests per 5 minutes), 3s chat / 10s `/recommend` cooldowns, 500-char sanitization, `_maxRetries = 1` with 1s retry delay, and a 7s request timeout (`_requestTimeout = Duration(seconds: 7)`).
+> 2. **Server-side rate limiting & deterministic pre-calculation**: A single-instance in-memory `SlidingWindowRateLimiter` enforces `/chat` (20/min), `/recommend` (10/min), and global IP (60/min) limits. Before calling Qdrant or Gemini, `fitness_math.py` and `calculate_deterministic_statistics` compute tonnage, 6-group muscle distribution, Shannon `volume_balance_score`, progressive overload, 1RM, and BMR/TDEE deterministically in Python.
+> 3. **Warm-up ping**: On service instantiation, the client fires a warm-up ping to wake Render Free instances."*
 
 ---
 

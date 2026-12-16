@@ -12,8 +12,8 @@ PulseFit AI supports two primary staging modes:
 
 | Service | Host Port | Internal Port | Description |
 |---|---|---|---|
-| **RAG Backend API** | `8000` | `8000` | FastAPI service (`api.py`) exposing `/health`, `/recommend`, `/chat` |
-| **Mock Supabase Server** | `54321` | `54321` | Emulates GoTrue Auth (`/auth/v1/*`) and PostgREST table APIs with RLS |
+| **RAG Backend API** | `8000` | `8000` | FastAPI service (`api.py`) exposing `/health`, `/recommend`, `/chat`, `/payments/*`, `/nutrition/*` |
+| **Mock Supabase Server** | `54321` | `54321` | Emulates GoTrue Auth (`/auth/v1/*`) and PostgREST table APIs with 14 core RLS rules |
 | **PostgreSQL 15** | `5432` | `5432` | Relational database preloaded with `01-auth-schema.sql` and `supabase_schema.sql` |
 | **PostgREST** | `8080` | `3000` | Direct REST adapter over PostgreSQL |
 
@@ -83,7 +83,10 @@ $env:PORT="8000"
 $env:SUPABASE_URL="http://localhost:54321"
 $env:SUPABASE_ANON_KEY="mock-anon-key"
 $env:SUPABASE_SERVICE_ROLE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.mock_service_role"
-$env:MOCK_LLM_FOR_STRESS_TEST="true"
+
+# Note: MOCK_LLM_FOR_STRESS_TEST=true is defined in .env.staging.example / docker-compose.staging.yml
+# as a staging placeholder, though D:\Rag\api.py does not branch on it directly (sessions_analyzed == 0
+# short-circuits to a starter response without calling Qdrant/Gemini).
 
 uvicorn api:app --host 127.0.0.1 --port 8000
 ```
@@ -130,7 +133,7 @@ curl http://localhost:54321/health
 # 2. RAG Microservice Health
 curl http://localhost:8000/health
 
-# 3. Test Dev-Token Auth on RAG API
+# 3. Test Dev-Token Auth on RAG API (api.py currently accepts dev-user-* / test-token in dev/staging)
 curl -H "Authorization: Bearer dev-user-test-01" -H "Content-Type: application/json" -d '{"force_refresh": true, "recent_sessions": []}' http://localhost:8000/recommend
 
 # 4. Verify PostgREST Table Query with RLS Bypass (Service Role)
@@ -145,6 +148,6 @@ curl -H "apikey: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.mock_service_role" "http:/
 |---|---|---|
 | `Port 8000 or 54321 already in use` | Background process still active | Run `Get-Process python \| Stop-Process` in PowerShell |
 | `HTTP 403 Forbidden: 42501` on insert | Cross-tenant RLS policy triggered | Ensure row `user_id` matches the authenticated caller token |
-| `HTTP 429 Too Many Requests` during stress tests | Hitting Google Gemini / Cohere limits | Set `MOCK_LLM_FOR_STRESS_TEST=true` in `.env.staging` |
+| `HTTP 429 Too Many Requests` during stress tests | Hitting sliding-window rate limits (`/chat` 20/min, `/recommend` 10/min, global 60/min) or external Gemini/Cohere quotas | Space out requests or use `sessions_analyzed == 0` payloads to exercise the cold-start path without external LLM calls |
 | `relation "auth.users" does not exist` in Postgres | Database initialized without auth schema | Ensure `staging/init-db/01-auth-schema.sql` runs before `supabase_schema.sql` |
-| `Missing Authorization header with Bearer token` | Calling `/recommend` or `/chat` without token | Include `Authorization: Bearer dev-user-<uuid>` or valid GoTrue JWT |
+| `Missing Authorization header with Bearer token` | Calling `/recommend` or `/chat` without token | Include `Authorization: Bearer dev-user-<uuid>` (staging/dev only) or valid GoTrue JWT |

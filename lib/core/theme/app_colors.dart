@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 class AppColors {
   static const background = Color(0xFF0F172A); // Slate 900
@@ -20,6 +20,25 @@ class AppColors {
   static const success = Color(0xFF10B981);
   static const warning = Color(0xFFF59E0B);
   static const error = Color(0xFFEE4444);
+
+  // ── Stitch Cyber-Athletic Bio-HUD Design Tokens ──
+  static const hudBackground = Color(0xFF0D131F);
+  static const hudSurfaceLowest = Color(0xFF080E1A);
+  static const hudSurfaceLow = Color(0xFF161C28);
+  static const hudSurfaceContainer = Color(0xFF1A202C);
+  static const hudSurfaceHigh = Color(0xFF242A37);
+  static const hudSurfaceHighest = Color(0xFF2F3542);
+  static const hudOnSurface = Color(0xFFDDE2F4);
+  static const hudOnSurfaceVariant = Color(0xFFBACBB9);
+  static const hudPrimary = Color(0xFF75FF9E);
+  static const hudPrimaryContainer = Color(0xFF00E676);
+  static const hudOnPrimary = Color(0xFF003918);
+  static const hudOnPrimaryFixedVariant = Color(0xFF005226);
+  static const hudSecondary = Color(0xFFADC6FF);
+  static const hudSecondaryContainer = Color(0xFF0566D9);
+  static const hudTertiary = Color(0xFFB3EEFF);
+  static const hudTertiaryContainer = Color(0xFF4FD9F8);
+  static const hudError = Color(0xFFFFB4AB);
 
   // Gradients for deterministic routine covers
   static const coverPush = [

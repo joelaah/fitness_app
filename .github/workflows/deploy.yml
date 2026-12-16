@@ -24,7 +24,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-          cache: 'pip'
 
       - name: Install Python test dependencies
         run: |
@@ -60,11 +59,11 @@ jobs:
       - name: Analyze code
         run: flutter analyze lib/
 
-      - name: Run Flutter unit & widget tests
-        run: flutter test
-
       - name: Build Web
         run: flutter build web --release --base-href "/fitness_app/"
+
+      - name: Run Flutter unit & widget tests
+        run: flutter test
 
       - name: Prepare GH Pages assets
         run: |

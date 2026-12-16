@@ -1,4 +1,4 @@
-import 'package:fitness_app/core/math/fitness_math.dart';
+﻿import 'package:fitness_app/core/math/fitness_math.dart';
 import 'package:fitness_app/core/theme/app_colors.dart';
 import 'package:fitness_app/core/widgets/elevated_card.dart';
 import 'package:fitness_app/core/widgets/empty_state_widget.dart';
@@ -8,7 +8,9 @@ import 'package:fitness_app/features/nutrition/screens/food_scanner_screen.dart'
 import 'package:fitness_app/features/workout/providers/workout_provider.dart';
 import 'package:fitness_app/features/workout/widgets/ai_coach_card.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'package:fitness_app/features/workout/screens/pulse_fit_check_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
@@ -64,7 +66,111 @@ class HomeScreen extends StatelessWidget {
                 'Ready to crush it?',
                 style: theme.textTheme.headlineMedium,
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: 20),
+
+              // â”€â”€ Pulse Fit Check Bio-HUD Cockpit Teaser â”€â”€
+              InkWell(
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const PulseFitCheckScreen(),
+                    ),
+                  );
+                },
+                borderRadius: BorderRadius.circular(16),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppColors.hudSurfaceLow,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: AppColors.hudPrimary.withValues(alpha: 0.35),
+                      width: 1,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.hudPrimary.withValues(alpha: 0.12),
+                        blurRadius: 18,
+                        spreadRadius: 1,
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: AppColors.hudSurfaceContainer,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: AppColors.hudPrimary.withValues(alpha: 0.4),
+                          ),
+                        ),
+                        child: const Center(
+                          child: Icon(
+                            Icons.monitor_heart,
+                            color: AppColors.hudPrimary,
+                            size: 24,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  width: 6,
+                                  height: 6,
+                                  decoration: const BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: AppColors.hudPrimary,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'PULSE FIT CHECK // 92% READINESS',
+                                  style: GoogleFonts.jetBrainsMono(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.8,
+                                    color: AppColors.hudPrimary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Optimal CNS Recovery â€¢ PR Candidate',
+                              style: GoogleFonts.inter(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.hudOnSurface,
+                              ),
+                            ),
+                            Text(
+                              'Tap to open Bio-Telemetry Cockpit',
+                              style: GoogleFonts.inter(
+                                fontSize: 11,
+                                color: AppColors.hudOnSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(
+                        Icons.arrow_forward_ios,
+                        size: 14,
+                        color: AppColors.hudPrimary,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
 
               // Progress Overview (High-Impact Athletic Metric Cards)
               Row(

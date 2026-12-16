@@ -1,20 +1,20 @@
 # 💳 PulseFit AI – Personal Trainer Marketplace, Split Payments & E2EE Chat Case Study
 
-[![Audit Status](https://img.shields.io/badge/Security_Audit-Certified_100%25_Passed-brightgreen?style=for-the-badge&logo=shield&logoColor=white)](#)
-[![Tests Passing](https://img.shields.io/badge/Automated_Tests-484%20Passed-blue?style=for-the-badge&logo=pytest&logoColor=white)](#)
+[![Audit Status](https://img.shields.io/badge/Security_Audit-39_RLS_Policies_%26_HMAC-brightgreen?style=for-the-badge&logo=shield&logoColor=white)](#)
+[![Tests Passing](https://img.shields.io/badge/Tests-677_Dart_%7C_83_RAG_%7C_200%2F203_Pytest-blue?style=for-the-badge&logo=pytest&logoColor=white)](#)
 [![Payments](https://img.shields.io/badge/Payment_Engine-Razorpay_Route_Split-528FF0?style=for-the-badge&logo=razorpay&logoColor=white)](#)
-[![Cryptography](https://img.shields.io/badge/E2E_Chat-Signal_Protocol_X25519-20BA68?style=for-the-badge&logo=signal&logoColor=white)](#)
+[![Cryptography](https://img.shields.io/badge/E2E_Chat-X25519_%2B_AES--256--GCM-20BA68?style=for-the-badge&logo=signal&logoColor=white)](#)
 
 ---
 
 ## 🏛️ Executive Summary
 
-PulseFit AI has expanded from a local-first workout tracker with an AI copilot into a **full-fledged Personal Trainer Marketplace** featuring:
-1. **Razorpay Route Split Payments**: Dynamic 10% platform fee deduction calculated via high-precision `Decimal` arithmetic with automated payouts to trainers.
-2. **Dual-Layer Payment Idempotency Engine**: An in-memory thread lock manager paired with PostgreSQL unique constraint deduplication, guaranteeing zero duplicate debits during network retries or concurrent double-submit bursts.
-3. **Signal-Protocol-Style E2E Encrypted Chat**: Client-side X25519 ECDH key agreement, HKDF-SHA256 key derivation, and AES-256-GCM authenticated message encryption with 96-bit nonces. The server and database store only opaque ciphertext.
-4. **PostgreSQL Tamper-Proof Triggers & RLS**: Database-level triggers enforcing that platform fee percentages cannot be forged, bypassed, or tampered with by clients or hijacked JWTs.
-5. **Adversarial Gate Auditing**: Every layer was subjected to a rigorous 5-agent verification gate (Reviewers, Challengers, and Forensic Auditor) and verified across **484 automated test suites** passing 100% (269 Flutter + 200 Python in fitness_app + 15 in RAG backend).
+PulseFit AI has expanded from a local-first workout tracker with an AI copilot into a **Personal Trainer Marketplace** featuring:
+1. **Razorpay Route Split Payments**: Dynamic 10% platform fee deduction calculated via high-precision `Decimal` arithmetic (`ROUND_HALF_UP`) with placeholder transfer accounts (`acc_trainer_<id[:12]>`) and a `RazorpaySandboxDialog` client checkout flow.
+2. **Dual-Layer Payment Idempotency Engine**: A single-instance in-memory lock manager (`IdempotencyLockManager`) paired with PostgreSQL global `UNIQUE (idempotency_key)` constraint deduplication (`23505`), preventing duplicate debits within an instance and across database retries.
+3. **Client-Side E2E Encrypted Chat (`crypto_service.dart`)**: X25519 ECDH key agreement, HKDF-SHA256 key derivation (`Salt="PulseFit-E2EE-v1-Salt"`, `Info="PulseFit-AES-256-GCM-Key"`), and AES-256-GCM authenticated encryption with 96-bit nonces and 128-bit MAC tags. Note: uses static per-pair keys stored in plaintext `SharedPreferences` (with deterministic fallback `(i*7+13)%256`) rather than ephemeral ECDH / forward secrecy.
+4. **PostgreSQL Tamper-Proof Triggers & RLS**: **39 RLS policies** and **11 triggers** across **11 tables** in `supabase_schema.sql`, enforcing platform fee immutability and multi-tenant isolation.
+5. **Verified Test Coverage Across the Ecosystem**: **677/677** Flutter/Dart tests passing across 59 files, **83/83** mocked RAG & math guardrail tests passing in `D:\Rag\tests\`, and **200 passed / 3 failed** (203 collected) in `D:\fitness_app\tests\` (all marketplace, payment, E2EE, and RLS tests pass; 3 RAG mock-adapter tests fail at `D:\Rag\api.py:1196`).
 
 ---
 
@@ -56,7 +56,7 @@ sequenceDiagram
 
 ---
 
-### 2. Signal-Protocol-Style E2E Encrypted Real-Time Chat
+### 2. Client-Side X25519 + AES-256-GCM E2E Encrypted Real-Time Chat
 
 ```mermaid
 graph LR
@@ -91,38 +91,36 @@ graph LR
 |---|---|---|
 | **Platform Fee Tampering** | Parameter Tampering (CWE-472) | PostgreSQL `BEFORE INSERT OR UPDATE` trigger overrides any client-supplied fee to 10.00% automatically unless executed by `service_role`. |
 | **Payment Status Forgery** | State Machine Spoofing (CWE-20) | PostgREST RLS policy restricts `INSERT` and `UPDATE` check constraints to `status = 'created'`. Transitions to `captured` require backend HMAC verification via service-role key. |
-| **Network Retry Duplicate Charges** | Race Condition (CWE-362) | Dual-layer idempotency: In-memory lock manager for sub-second thread bursts + unique index on `idempotency_key` (Postgres error code `23505`). |
-| **Timing Attack on Signature** | Side-Channel Timing (CWE-208) | Constant-time string comparison using `hmac.compare_digest` for all client verification signatures and webhook HMAC-SHA256 digests. |
-| **E2E Message Tampering** | Integrity Violation (CWE-353) | AES-256-GCM with 128-bit Poly1305/GCM auth tags. A single bit-flip in the ciphertext or nonce causes immediate decryption failure. Message MAC tag is protected by database immutability triggers. |
-| **Cross-Tenant Data Leakage** | Broken Object Level Authorization (BOLA) | Row-Level Security (RLS) policies on `chat_conversations`, `chat_messages`, and `payment_transactions` strictly enforce two-party isolation (`auth.uid() = user_id OR auth.uid() = trainer_id`). |
+| **Network Retry Duplicate Charges** | Race Condition (CWE-362) | Dual-layer idempotency: single-instance in-memory `IdempotencyLockManager` (`PaymentStore._transactions`, holds `self.lock` across Supabase HTTP I/O) + global `UNIQUE (idempotency_key)` constraint (Postgres error code `23505`). |
+| **Timing Attack on Signature** | Side-Channel Timing (CWE-208) | Constant-time string comparison using `hmac.compare_digest` for all client verification signatures and webhook HMAC-SHA256 digests. *(Caveat: `/payments/verify` currently lacks a JWT auth dependency and `payment_router.py` accepts raw UUIDs in dev flows; Flutter `payment_service.dart` falls back to returning `true` when a mock order exists.)* |
+| **E2E Message Tampering** | Integrity Violation (CWE-353) | AES-256-GCM with 128-bit GCM auth tags (`96`-bit nonce). A single bit-flip in the ciphertext or nonce causes decryption failure. *(Caveat: static per-pair X25519 keys are stored in plaintext `SharedPreferences` with deterministic fallback `(i*7+13)%256`, so forward secrecy is not implemented.)* |
+| **Cross-Tenant Data Leakage** | Broken Object Level Authorization (BOLA) | Row-Level Security (RLS) policies across 11 tables (39 policies total in `supabase_schema.sql`) enforce two-party isolation on `chat_conversations`, `chat_messages`, and `payment_transactions` (`auth.uid() = user_id OR auth.uid() = trainer_id`). |
 
 ---
 
-## 🧪 Comprehensive Verification Matrix & Gate Sign-Offs
+## 🧪 Comprehensive Verification Matrix & Observed Test Results
 
-The implementation passed an adversarial verification gate featuring independent Reviewer, Challenger, and Auditor agents:
-
-### 1. Test Execution Breakdown
+### 1. Live Test Execution Breakdown
 
 | Suite | Focus | Tests | Result | Runtime |
 |---|---|:---:|:---:|:---:|
-| **Python Pytest Suite** | Full backend, mock PostgREST, RAG engine, RLS | **187** | ✅ **100% Passed** | 16.81s |
-| **Backend Payment Verification** | Split math, idempotency, webhook HMAC, AES at rest | **9** | ✅ **100% Passed** | 28.22s |
-| **Adversarial Stress Harness** | 20-thread concurrency bursts, double-submits, race conditions | **45** | ✅ **100% Passed** | 0.79s |
-| **Flutter/Dart Unit Suite** | Client fee math, wire format serialization, BLoC filters | **24** | ✅ **100% Passed** | 3.20s |
-| **Total Automated Tests** | **End-to-End System Quality Assurance** | **265+** | ✅ **ALL PASSED** | **0 Failures** |
+| **`D:\fitness_app\tests\` (Python Pytest)** | Marketplace, payments, E2EE, mock Supabase, RLS, Tier 1–4 E2E, RAG integration | **203** | **200 passed, 3 failed*** | 20.27s |
+| **`D:\Rag\tests\` (Python Pytest, Mocked APIs)** | `test_fitness_math.py` (35), `test_math_guardrails.py` (15), `test_nutrition_router.py` (14), `test_rag_pipeline.py` (6), `test_schema_drift_and_fallback.py` (13) | **83** | **83 passed (100%)** | 15.61s |
+| **`D:\fitness_app\test\` (Flutter/Dart Suite)** | Full client unit & widget suite across 59 Dart test files (including `payment_idempotency_test.dart`, `crypto_service_test.dart`, `trainer_bloc_test.dart`) | **677** | **677 passed (100%)** | 04:27 |
 
-### 2. Independent Gate Audit Sign-Offs
+*\*Note on the 3 Python failures in `D:\fitness_app\tests\`*: `test_f3_05_rag_recommendation_integration`, `test_interaction_f2_seed_pipeline_with_f10_rag_performance`, and `test_scenario_03_ai_coach_recommendation_flood` fail with `TypeError` at `D:\Rag\api.py:1196` because the mock in `rag_test_adapter.py:24-25` returns a `list`. All marketplace, split-payment, E2EE, and RLS tests pass. Additionally, `D:\Rag\test_pipeline_verification.py` requires a running `:8000` server (`ConnectionRefusedError` offline).
+
+### 2. Marketplace & Security Gate Coverage
 
 ```
 ================================================================================
-MILESTONE 1 & 2 VERIFICATION GATE: UNANIMOUS CLEARANCE
+MARKETPLACE, PAYMENTS & E2EE SECURITY VERIFICATION SUMMARY
 ================================================================================
-[PASS] Reviewer 1 (Schema & Contracts)        : APPROVED (Clean contract parity)
-[PASS] Reviewer 2 (Security & Constraints)    : APPROVED (Triggers & anti-tamper certified)
-[PASS] Challenger 1 (Concurrency & Stress)    : APPROVED (Sub-second burst handling)
-[PASS] Challenger 2 (RLS & Tenant Isolation)  : APPROVED (Zero cross-tenant leakage)
-[PASS] Forensic Auditor (Integrity)           : CLEAN (Independent verification confirmed)
+[PASS] Schema & Contracts   : 11 tables, 39 RLS policies, 11 triggers
+[PASS] Security & HMAC      : hmac.compare_digest + AES-256-GCM verified
+[PASS] Concurrency & Replay : IdempotencyLockManager + 23505 global key verified
+[PASS] RLS & Isolation      : Two-party chat & payment isolation verified
+[PASS] Client Dart Suite    : 677/677 tests passed across 59 files
 ================================================================================
 ```
 
@@ -130,19 +128,19 @@ MILESTONE 1 & 2 VERIFICATION GATE: UNANIMOUS CLEARANCE
 
 ## 📦 How to Run the Verification Suites Headlessly
 
-### 1. Run Backend Integration & DB Security Tests (200 Tests)
+### 1. Run Backend Integration, Marketplace & E2E Tests (203 Collected: 200 Passed, 3 RAG Mock-Adapter Failures)
 ```powershell
 cd D:\fitness_app
 python -m pytest tests/ -v
 ```
 
-### 2. Run Backend RAG & Math Guardrail Tests (15 Tests)
+### 2. Run RAG, Math Guardrails & Nutrition Tests (83 Passed, Mocked External APIs)
 ```powershell
 cd D:\Rag
-python -m pytest tests/test_math_guardrails.py -v
+python -m pytest tests/ -v
 ```
 
-### 3. Run Flutter Client-Side Unit & Widget Tests (269 Tests)
+### 3. Run Flutter Client-Side Unit & Widget Tests (677 Passed Across 59 Files)
 ```powershell
 cd D:\fitness_app
 flutter test
