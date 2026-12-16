@@ -1,7 +1,10 @@
-name: Deploy to GitHub Pages
+name: CI & Deploy to GitHub Pages
 
 on:
   push:
+    branches:
+      - main
+  pull_request:
     branches:
       - main
   workflow_dispatch:
@@ -10,6 +13,28 @@ permissions:
   contents: write
 
 jobs:
+  python-tests:
+    name: Python Integration & Security Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install Python test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pytest fastapi uvicorn pydantic pyjwt cryptography httpx
+
+      - name: Run Python integration, E2E & security tests
+        # challenger_m4_2_backend_math_and_tamper_test.py imports payment_router from sibling fitness-rag-api repo
+        run: python -m pytest tests/ --ignore=tests/challenger_m4_2_backend_math_and_tamper_test.py -v
+
   build-and-deploy:
     concurrency:
       group: "pages"
@@ -35,6 +60,9 @@ jobs:
       - name: Analyze code
         run: flutter analyze lib/
 
+      - name: Run Flutter unit & widget tests
+        run: flutter test
+
       - name: Build Web
         run: flutter build web --release --base-href "/fitness_app/"
 
@@ -42,11 +70,9 @@ jobs:
         run: |
           cp build/web/index.html build/web/404.html
           touch build/web/.nojekyll
-          if [ -d "portfolio" ]; then
-            cp -r portfolio build/web/
-          fi
 
       - name: Deploy to GitHub Pages
+        if: github.event_name != 'pull_request'
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
