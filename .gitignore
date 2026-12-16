@@ -81,3 +81,6 @@ supabase_schema.sql
 
 # Agents config
 .agents/
+
+# Local load-test HTML/CSV reports
+reports/
