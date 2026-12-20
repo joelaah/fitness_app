@@ -70,7 +70,7 @@ TEST_READY.md
 *.mp3
 !portfolio/assets/*.mp3
 
-# Local AI assistant configurations
+# Local editor configurations
 .claude/
 
 # Migration script
@@ -79,7 +79,7 @@ migrate.dart
 # Database schema (keep private)
 supabase_schema.sql
 
-# Agents config
+# Local tooling
 .agents/
 
 # Local load-test HTML/CSV reports

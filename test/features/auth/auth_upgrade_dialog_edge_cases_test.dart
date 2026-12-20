@@ -43,7 +43,7 @@ void _setStandardViewport(WidgetTester tester) {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  group('Bug 3 Empirical Challenger: AutovalidateMode in AuthUpgradeDialog', () {
+  group('AutovalidateMode Edge Cases in AuthUpgradeDialog', () {
     testWidgets(
       'empirical_challenge_empty_submit_triggers_errors_and_typing_valid_chars_clears_instantly',
       (tester) async {

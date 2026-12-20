@@ -3,7 +3,7 @@
 [![Live Demo](https://img.shields.io/badge/Live_Demo-PulseFit_Web-0284c7?style=for-the-badge&logo=googlechrome&logoColor=white)](https://joelaah.github.io/fitness_app/)
 [![Portfolio](https://img.shields.io/badge/Portfolio-Live_Case_Study-8B5CF6?style=for-the-badge&logo=safari&logoColor=white)](https://joelaah.github.io/project-pulsefit.html)
 [![Security Audit](https://img.shields.io/badge/Security_Audit-39_RLS_Policies_%26_HMAC-brightgreen?style=for-the-badge&logo=shield&logoColor=white)](MARKETPLACE_SECURITY_AND_TESTING.md)
-[![Automated Tests](https://img.shields.io/badge/Tests-677_Dart_%7C_108_RAG_%7C_200%2F203_Pytest-blue?style=for-the-badge&logo=pytest&logoColor=white)](#5-verified-test-results-across-the-ecosystem)
+[![Automated Tests](https://img.shields.io/badge/Tests-677_Dart_%7C_108_RAG_%7C_200_Pytest-blue?style=for-the-badge&logo=pytest&logoColor=white)](#5-verified-test-results-across-the-ecosystem)
 [![Load Tested](https://img.shields.io/badge/Locust_Mock_Staging-500_Users_%7C_676.17_RPS-orange?style=for-the-badge&logo=locust&logoColor=white)](STAGING_AND_PERFORMANCE_CASE_STUDY.md)
 [![Payments](https://img.shields.io/badge/Payments-Razorpay_Route_Split-528FF0?style=for-the-badge&logo=razorpay&logoColor=white)](MARKETPLACE_SECURITY_AND_TESTING.md)
 [![E2EE Chat](https://img.shields.io/badge/E2EE_Chat-X25519_%2B_AES--256--GCM-20BA68?style=for-the-badge&logo=signal&logoColor=white)](MARKETPLACE_SECURITY_AND_TESTING.md)
@@ -74,7 +74,7 @@ PulseFit AI implements end-to-end network safety across both the Flutter client 
 - **Payload Size Guard (HTTP 413)**: Request bodies exceeding **512 KB** (or **15 MB** on `/nutrition/*` image routes) are rejected with `413 Payload Too Large`.
 - **HTTP Security Headers**: Every response injects `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `X-XSS-Protection: 1; mode=block`, `Strict-Transport-Security`, and `Referrer-Policy: strict-origin-when-cross-origin`.
 - **Strict Specification CORS**: Hardened CORS policy avoiding wildcard credentials conflicts (`allow_credentials=False` with universal origin).
-- **User Isolation & Auth Caveats**: Production requests verify Supabase JWT Bearer tokens rather than trusting client JSON user IDs; however, `api.py` currently retains dev/staging bypass tokens (`test-token`, `dev-user-*`) and `/payments/verify` lacks a JWT auth dependency.
+- **User Isolation & Auth Enforcement**: Production requests strictly verify Supabase JWT Bearer tokens (failing closed with HTTP 401 on missing/invalid tokens), including on `/payments/verify`. Dev/test bypass tokens (`test-token`, `dev-user-*`) are strictly disabled when `RENDER` is set or `APP_ENV=production` and require explicit `ALLOW_DEV_TOKENS=true` or `APP_ENV` in `test`/`dev`/`local`.
 
 ---
 

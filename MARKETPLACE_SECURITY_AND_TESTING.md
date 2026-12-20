@@ -151,5 +151,5 @@ flutter test
 ## 👨‍💻 Engineering Author
 **Joel Lalruatkima**  
 - **Live Demo:** [https://joelaah.github.io/fitness_app/](https://joelaah.github.io/fitness_app/)  
-- **Portfolio:** [https://joelaah.github.io/fitness_app/portfolio/](https://joelaah.github.io/fitness_app/portfolio/)  
+- **Portfolio:** [https://joelaah.github.io/project-pulsefit.html](https://joelaah.github.io/project-pulsefit.html)  
 - **GitHub:** [@joelaah](https://github.com/joelaah)  

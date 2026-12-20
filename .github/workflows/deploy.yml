@@ -31,8 +31,8 @@ jobs:
           pip install pytest fastapi uvicorn pydantic pyjwt cryptography httpx requests locust pillow
 
       - name: Run Python integration, E2E & security tests
-        # challenger_m4_2_backend_math_and_tamper_test.py imports payment_router from sibling fitness-rag-api repo
-        run: python -m pytest tests/ --ignore=tests/challenger_m4_2_backend_math_and_tamper_test.py -v
+        # test_backend_payment_math_and_tamper.py imports payment_router from sibling fitness-rag-api repo
+        run: python -m pytest tests/ --ignore=tests/test_backend_payment_math_and_tamper.py -v
 
   build-and-deploy:
     concurrency:

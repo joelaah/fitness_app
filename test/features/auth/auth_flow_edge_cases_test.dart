@@ -33,7 +33,7 @@ extension on WidgetTester {
   }
 }
 
-class _ChallengerMockTrainerService extends TrainerService {
+class _MockTrainerService extends TrainerService {
   @override
   Future<TrainerProfile> registerTrainer({
     required String bio,
@@ -46,9 +46,9 @@ class _ChallengerMockTrainerService extends TrainerService {
     Map<String, dynamic>? availability,
   }) async {
     return TrainerProfile(
-      id: 'challenger-reg-1',
-      userId: userId ?? 'challenger-user-1',
-      displayName: displayName ?? 'Coach Challenger',
+      id: 'mock-reg-1',
+      userId: userId ?? 'mock-user-1',
+      displayName: displayName ?? 'Coach Test',
       bio: bio,
       certifications: certifications,
       specialties: specialties,
@@ -58,7 +58,7 @@ class _ChallengerMockTrainerService extends TrainerService {
   }
 }
 
-class _ChallengerMockStorageService extends TrainerStorageService {
+class _MockStorageService extends TrainerStorageService {
   @override
   Future<String> uploadCertification({
     required String userId,
@@ -231,8 +231,8 @@ void main() {
           theme: AppTheme.darkTheme,
           home: TrainerRegistrationScreen(
             authService: authService,
-            trainerService: _ChallengerMockTrainerService(),
-            storageService: _ChallengerMockStorageService(),
+            trainerService: _MockTrainerService(),
+            storageService: _MockStorageService(),
             pickerService: CertificationPickerService(),
           ),
         ),

@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('Challenger Stress Tests: PerspectiveTiltCard', () {
+  group('Stress Tests: PerspectiveTiltCard', () {
     testWidgets('Stress 1.1: Extreme pointer coordinates outside bounds',
         (tester) async {
       await tester.pumpWidget(
@@ -216,7 +216,7 @@ void main() {
     });
   });
 
-  group('Challenger Stress Tests: AnimatedNeonVolumeRing', () {
+  group('Stress Tests: AnimatedNeonVolumeRing', () {
     testWidgets('Stress 2.1: 0.0% completion, 100.0% completion, and > 1.0 (over-target)',
         (tester) async {
       await tester.pumpWidget(
@@ -348,7 +348,7 @@ void main() {
     });
   });
 
-  group('Challenger Stress Tests: Web Startup & Non-blocking Auth Resilience', () {
+  group('Stress Tests: Web Startup & Non-blocking Auth Resilience', () {
     test('Stress 3.1: Unawaited anonymous authentication error resilience', () async {
       // Emulate the exact pattern used in main.dart:
       // An unawaited background task with error boundary

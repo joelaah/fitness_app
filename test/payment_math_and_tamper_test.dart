@@ -13,7 +13,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 void main() {
-  group('Challenger M4-2: Platform Fee Math Invariants (10,000 Amounts)', () {
+  group('Platform Fee Math Invariants (10,000 Amounts)', () {
     test('Invariant holds across 10,000 randomized amounts with 2 decimals and random fee tiers', () {
       final rng = Random(42);
       var invariantViolations = 0;
@@ -147,7 +147,7 @@ void main() {
     });
   });
 
-  group('Challenger M4-2: RFC 2104 / RFC 4231 HMAC-SHA256 Test Vectors', () {
+  group('RFC 2104 / RFC 4231 HMAC-SHA256 Test Vectors', () {
     test('RFC 4231 Test Case 2: key="Jefe", data="what do ya want for nothing?"', () {
       // Key: "Jefe"
       // Data: "what do ya want for nothing?"
@@ -195,7 +195,7 @@ void main() {
     });
   });
 
-  group('Challenger M4-2: Cryptographic Tampering & 1-Bit Mutation Tests', () {
+  group('Cryptographic Tampering & 1-Bit Mutation Tests', () {
     const defaultSecret = PaymentSignatureHelper.defaultTestSecret;
     const validOrderId = 'order_valid_m4_1234567890';
     const validPaymentId = 'pay_valid_m4_9876543210';
@@ -276,7 +276,7 @@ void main() {
     });
   });
 
-  group('Challenger M4-2: PaymentService & PaymentBloc Tamper Rejection & Failure Emission', () {
+  group('PaymentService & PaymentBloc Tamper Rejection & Failure Emission', () {
     const validOrderId = 'order_test_bloc_101';
     const validPaymentId = 'pay_test_bloc_202';
     final validSignature = PaymentSignatureHelper.computeRazorpaySignature(

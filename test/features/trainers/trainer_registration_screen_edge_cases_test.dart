@@ -96,7 +96,7 @@ void main() {
     );
   }
 
-  group('Bug 1 Empirical Challenger: Upload Button State Machine & Attachments', () {
+  group('Upload Button State Machine & Attachments Edge Cases', () {
     testWidgets(
       'empirical_challenge_double_tap_picker_prevents_concurrent_invocations',
       (tester) async {

@@ -20,6 +20,7 @@ try:
     import api as rag_api_module
     FASTAPI_AVAILABLE = True
     if not os.getenv("RAG_LIVE_NETWORK"):
+        os.environ.setdefault("ALLOW_DEV_TOKENS", "true")
         import json as _json
         def _mock_retrieve(*args, **kwargs):
             return "Compound movements trigger higher systemic hormonal response."
