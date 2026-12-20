@@ -22,17 +22,14 @@ migrate_working_dir/
 *.jks
 key.properties
 
-# IntelliJ related
+# IDE
 *.iml
 *.ipr
 *.iws
 .idea/
-
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code; ignored locally so personal IDE settings stay out of git.
 .vscode/
 
-# Flutter/Dart/Pub related
+# Flutter/Dart/Pub
 **/doc/api/
 **/ios/Flutter/.last_build_id
 .dart_tool/
@@ -41,46 +38,13 @@ key.properties
 .pub-cache/
 .pub/
 /build/
-
-# Symbolication related
 app.*.symbols
-
-# Obfuscation related
 app.*.map.json
-
-# Android Studio will place build artifacts here
 /android/app/debug
 /android/app/profile
 /android/app/release
 
-# Local datasets and logs
+# Local datasets, reports & database schema
 exercises-dataset/
-build_log.txt
-graphify-out/
-
-# Study guides, interview preparation & internal planning docs
-study/
-MASTER_INTERVIEW_STUDY_GUIDE.md
-INTERVIEW_PREP_RAG_ARCHITECTURE.md
-RECRUITER_PORTFOLIO_CASE_STUDY.md
-TEST_INFRA.md
-PROJECT.md
-TEST_READY.md
-*.wav
-*.mp3
-!portfolio/assets/*.mp3
-
-# Local editor configurations
-.claude/
-
-# Migration script
-migrate.dart
-
-# Database schema (keep private)
-supabase_schema.sql
-
-# Local tooling
-.agents/
-
-# Local load-test HTML/CSV reports
 reports/
+supabase_schema.sql

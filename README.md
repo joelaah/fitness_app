@@ -3,7 +3,7 @@
 [![Live Demo](https://img.shields.io/badge/Live_Demo-PulseFit_Web-0284c7?style=for-the-badge&logo=googlechrome&logoColor=white)](https://joelaah.github.io/fitness_app/)
 [![Portfolio](https://img.shields.io/badge/Portfolio-Live_Case_Study-8B5CF6?style=for-the-badge&logo=safari&logoColor=white)](https://joelaah.github.io/project-pulsefit.html)
 [![Security Audit](https://img.shields.io/badge/Security_Audit-39_RLS_Policies_%26_HMAC-brightgreen?style=for-the-badge&logo=shield&logoColor=white)](MARKETPLACE_SECURITY_AND_TESTING.md)
-[![Automated Tests](https://img.shields.io/badge/Tests-677_Dart_%7C_108_RAG_%7C_200_Pytest-blue?style=for-the-badge&logo=pytest&logoColor=white)](#5-verified-test-results-across-the-ecosystem)
+[![Automated Tests](https://img.shields.io/badge/Tests-677_Dart_%7C_108_RAG_%7C_199_Pytest-blue?style=for-the-badge&logo=pytest&logoColor=white)](#5-verified-test-results-across-the-ecosystem)
 [![Load Tested](https://img.shields.io/badge/Locust_Mock_Staging-500_Users_%7C_676.17_RPS-orange?style=for-the-badge&logo=locust&logoColor=white)](STAGING_AND_PERFORMANCE_CASE_STUDY.md)
 [![Payments](https://img.shields.io/badge/Payments-Razorpay_Route_Split-528FF0?style=for-the-badge&logo=razorpay&logoColor=white)](MARKETPLACE_SECURITY_AND_TESTING.md)
 [![E2EE Chat](https://img.shields.io/badge/E2EE_Chat-X25519_%2B_AES--256--GCM-20BA68?style=for-the-badge&logo=signal&logoColor=white)](MARKETPLACE_SECURITY_AND_TESTING.md)
@@ -169,14 +169,14 @@ PulseFit AI incorporates an enterprise-grade Personal Trainer Marketplace with a
 ### 5. Verified Test Results Across the Ecosystem
 - **Flutter/Dart Unit & Widget Suite (`test/`)**: **677/677 passed** across 59 files (`flutter test --no-pub`).
 - **RAG & Math Guardrail Suite (`fitness-rag-api/tests/`)**: **108/108 passed** (`test_fitness_math.py`: 35, `test_fitness_math_edge_cases.py`: 25, `test_math_guardrails.py`: 15, `test_nutrition_router.py`: 14, `test_rag_pipeline.py`: 6, `test_schema_drift_and_fallback.py`: 13 — with mocked GenAI/Qdrant/Cohere/Supabase). Note: `scripts/test_pipeline_verification.py` requires a live `:8000` server.
-- **Python Integration, E2E & Security Suite (`tests/`)**: **200 passed, 3 failed** (203 collected). All marketplace, payment, E2EE, and RLS tests pass; the 3 RAG integration tests fail with `TypeError` at `api.py:1196` because the local `rag_test_adapter.py` mock returns a `list`.
+- **Python Integration, E2E & Security Suite (`tests/`)**: **199 passed, 1 skipped** in GitHub Actions CI (`200` collected; `test_schema_file_includes_anonymous_cleanup_policy` skips in CI because `supabase_schema.sql` is excluded from the public repo). All marketplace, payment, E2EE, and RLS tests pass.
 - **Detailed Report**: Read the complete breakdown in [MARKETPLACE_SECURITY_AND_TESTING.md](MARKETPLACE_SECURITY_AND_TESTING.md).
 
 ---
 
 ## 📊 Staging Infrastructure & Concurrency Load Test
 
-PulseFit AI was tested against the local in-memory Python staging server (`mock_supabase_server.py` on `127.0.0.1:54321`) under a **500 concurrent virtual user** swarm simulated with Locust (`reports\loadtest_20261012_183022_u500_stats.csv`):
+PulseFit AI was tested against the local in-memory Python staging server (`mock_supabase_server.py` on `127.0.0.1:54321`) under a **500 concurrent virtual user** swarm simulated with Locust (local CSV/HTML reports are written to gitignored `reports/`):
 
 | Metric | Result | Benchmark Threshold | Status |
 |---|---|---|---|

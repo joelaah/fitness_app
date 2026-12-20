@@ -493,7 +493,7 @@ void main() {
         expect(
           find.byType(PopScope),
           findsNothing,
-          reason: 'SKILL.md Rule 1 explicitly prohibits PopScope',
+          reason: 'Architecture policy prohibits PopScope in main shell navigation',
         );
 
         expect(
