@@ -1,7 +1,7 @@
 # 💳 PulseFit AI – Personal Trainer Marketplace, Split Payments & E2EE Chat Case Study
 
 [![Audit Status](https://img.shields.io/badge/Security_Audit-39_RLS_Policies_%26_HMAC-brightgreen?style=for-the-badge&logo=shield&logoColor=white)](#)
-[![Tests Passing](https://img.shields.io/badge/Tests-677_Dart_%7C_83_RAG_%7C_200%2F203_Pytest-blue?style=for-the-badge&logo=pytest&logoColor=white)](#)
+[![Tests Passing](https://img.shields.io/badge/Tests-677_Dart_%7C_108_RAG_%7C_200_Pytest-blue?style=for-the-badge&logo=pytest&logoColor=white)](#)
 [![Payments](https://img.shields.io/badge/Payment_Engine-Razorpay_Route_Split-528FF0?style=for-the-badge&logo=razorpay&logoColor=white)](#)
 [![Cryptography](https://img.shields.io/badge/E2E_Chat-X25519_%2B_AES--256--GCM-20BA68?style=for-the-badge&logo=signal&logoColor=white)](#)
 
