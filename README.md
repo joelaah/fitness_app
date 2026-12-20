@@ -133,7 +133,7 @@ fitness_app/
 ├── migrations/              # PostgreSQL schema & tamper-proof triggers
 ├── staging/                 # Docker Compose, mock Supabase & load testing
 ├── test/                    # 677 Flutter unit & widget tests across 59 files
-├── tests/                   # 203 Python pytest integration, E2E & security tests
+├── tests/                   # 200 Python pytest integration, E2E & security tests (199 passed, 1 skipped in CI)
 └── web/                     # Web deployment assets, splash screen & manifest
 ```
 
@@ -151,7 +151,7 @@ PulseFit AI incorporates an enterprise-grade Personal Trainer Marketplace with a
 ### 2. Dual-Layer Payment Idempotency Engine
 - **Single-Instance In-Memory Lock Manager**: `IdempotencyLockManager` serializes concurrent order requests and caches results in memory (`PaymentStore._transactions`, suited to single-worker deployment).
 - **PostgreSQL 23505 Collision Handler**: Database global `UNIQUE (idempotency_key)` constraint (`supabase_schema.sql:604`) catches distributed retries. Duplicate requests replay the original cached response with zero duplicate charges.
-- **Constant-Time Verification & Sandbox Caveats**: Webhook callbacks (`X-Razorpay-Signature`) and client checkout signatures are evaluated using `hmac.compare_digest` to defend against timing attacks. Note: Route transfers currently use placeholder `acc_trainer_<id[:12]>` IDs, Flutter `razorpay_bridge.dart` opens a `RazorpaySandboxDialog` (returning `true` on mock fallback in `payment_service.dart`), and `/payments/verify` has no auth dependency.
+- **Constant-Time Verification & Sandbox Caveats**: Webhook callbacks (`X-Razorpay-Signature`) and client checkout signatures are evaluated using `hmac.compare_digest` to defend against timing attacks. Note: Route transfers currently use placeholder `acc_trainer_<id[:12]>` IDs and Flutter `razorpay_bridge.dart` opens a `RazorpaySandboxDialog` (returning `true` on mock fallback in `payment_service.dart`). `/payments/verify` enforces caller auth via `Depends(resolve_caller_id)` in `fitness-rag-api/payment_router.py`.
 
 ### 3. Client-Side E2E Encrypted Real-Time Chat
 - **Ciphertext-Only Storage**: The server and database only store ciphertext (`chat_messages`). Messages are encrypted and decrypted on user devices.

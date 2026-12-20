@@ -5,8 +5,14 @@ from decimal import Decimal, ROUND_HALF_UP
 import hmac
 import hashlib
 
-# Add D:\Rag to sys.path
-sys.path.insert(0, r"D:\Rag")
+from pathlib import Path
+
+# Resolve sibling fitness-rag-api repo (override via FITNESS_RAG_API_DIR env var)
+_rag_dir = os.environ.get(
+    "FITNESS_RAG_API_DIR",
+    str(Path(__file__).resolve().parent.parent.parent / "Rag"),
+)
+sys.path.insert(0, _rag_dir)
 
 from payment_router import (
     compute_platform_fee_split,
