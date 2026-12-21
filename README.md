@@ -1,60 +1,49 @@
-# 🏋️ PulseFit AI – RAG-Powered Fitness Intelligence & Workout Copilot
+# PulseFit AI
 
-[![Live Demo](https://img.shields.io/badge/Live_Demo-PulseFit_Web-0284c7?style=for-the-badge&logo=googlechrome&logoColor=white)](https://joelaah.github.io/fitness_app/)
-[![Portfolio](https://img.shields.io/badge/Portfolio-Live_Case_Study-8B5CF6?style=for-the-badge&logo=safari&logoColor=white)](https://joelaah.github.io/project-pulsefit.html)
-[![Security Audit](https://img.shields.io/badge/Security_Audit-39_RLS_Policies_%26_HMAC-brightgreen?style=for-the-badge&logo=shield&logoColor=white)](MARKETPLACE_SECURITY_AND_TESTING.md)
-[![Automated Tests](https://img.shields.io/badge/Tests-677_Dart_%7C_108_RAG_%7C_199_Pytest-blue?style=for-the-badge&logo=pytest&logoColor=white)](#5-verified-test-results-across-the-ecosystem)
-[![Load Tested](https://img.shields.io/badge/Locust_Mock_Staging-500_Users_%7C_676.17_RPS-orange?style=for-the-badge&logo=locust&logoColor=white)](STAGING_AND_PERFORMANCE_CASE_STUDY.md)
-[![Payments](https://img.shields.io/badge/Payments-Razorpay_Route_Split-528FF0?style=for-the-badge&logo=razorpay&logoColor=white)](MARKETPLACE_SECURITY_AND_TESTING.md)
-[![E2EE Chat](https://img.shields.io/badge/E2EE_Chat-X25519_%2B_AES--256--GCM-20BA68?style=for-the-badge&logo=signal&logoColor=white)](MARKETPLACE_SECURITY_AND_TESTING.md)
-
-PulseFit AI is a full-stack fitness tracking and intelligent coaching application. It pairs a **Flutter Web / Mobile** interface (`Provider` + `flutter_bloc` hybrid state) with a **Two-Stage Retrieval-Augmented Generation (RAG)** copilot, a **Personal Trainer Marketplace** with **Razorpay Route Split Payments** (sandbox checkout flow), and **X25519 + AES-256-GCM End-to-End Encrypted Chat**.
+Full-stack fitness tracking application pairing a Flutter Web/Mobile client (`Provider` + `flutter_bloc`) with a two-stage RAG FastAPI backend (`fitness-rag-api`), a trainer marketplace with Razorpay Route split payments (sandbox checkout flow), and client-side X25519 + AES-256-GCM chat encryption.
 
 <p align="center">
-  <img src="assets/demo.gif" alt="PulseFit AI Live Product Tour & AI Copilot Demo" width="100%" style="border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,0.3);" />
+  <img src="assets/demo.gif" alt="PulseFit AI Demo" width="100%" />
 </p>
 
 ---
 
-## 🔗 Live Deployments & Essential Links
+## Links
 
-- 🌐 **Live Web Application (PulseFit AI):** [https://joelaah.github.io/fitness_app/](https://joelaah.github.io/fitness_app/)
-- 🛡️ **Marketplace, Split Payments & E2EE Chat Deep Dive:** [MARKETPLACE_SECURITY_AND_TESTING.md](MARKETPLACE_SECURITY_AND_TESTING.md)
-- 📊 **Staging, Concurrency & Load Testing Case Study:** [STAGING_AND_PERFORMANCE_CASE_STUDY.md](STAGING_AND_PERFORMANCE_CASE_STUDY.md)
-- 💼 **Interactive Case Study & Resume:** [https://joelaah.github.io/project-pulsefit.html](https://joelaah.github.io/project-pulsefit.html)
-- ⚡ **Live RAG Backend API (Render.com):** [https://fitness-rag-api.onrender.com](https://fitness-rag-api.onrender.com)
-- 📖 **Swagger / OpenAPI Documentation:** [https://fitness-rag-api.onrender.com/docs](https://fitness-rag-api.onrender.com/docs)
-- 📁 **Backend Source Repository:** [https://github.com/joelaah/fitness-rag-api](https://github.com/joelaah/fitness-rag-api)
+- Web app: [https://joelaah.github.io/fitness_app/](https://joelaah.github.io/fitness_app/)
+- Marketplace, Split Payments & E2EE Chat notes: [MARKETPLACE_SECURITY_AND_TESTING.md](MARKETPLACE_SECURITY_AND_TESTING.md)
+- Local Mock Staging & Locust notes: [STAGING_AND_PERFORMANCE_CASE_STUDY.md](STAGING_AND_PERFORMANCE_CASE_STUDY.md)
+- Backend API repository: [https://github.com/joelaah/fitness-rag-api](https://github.com/joelaah/fitness-rag-api)
 
 ---
 
-## 🏛️ System Architecture
+## System Architecture
 
 ```mermaid
 graph TD
-    Client["📱 Flutter Client (Web & Mobile)"] -->|"POST /recommend (JWT Auth)"| API["⚡ FastAPI Backend (Render)"]
+    Client["Flutter Client (Web & Mobile)"] -->|"POST /recommend (JWT Auth)"| API["FastAPI Backend (Render)"]
     
     subgraph "Deterministic Math Layer"
-        API --> Calc["📐 Deterministic Fitness Math<br/>(Tonnage, 6-Group Balance, 1RM, Overload)"]
+        API --> Calc["Deterministic Fitness Math<br/>(Tonnage, 6-Group Balance, 1RM, Overload)"]
     end
 
     subgraph "Two-Stage RAG Pipeline"
         API -->|"Asymmetric Query Embedding<br/>(Google GenAI gemini-embedding-2)"| Embed["768-dim Vector Projection"]
-        Embed -->|"Cosine HNSW Search (Top 25)"| Qdrant[("🧠 Qdrant Cloud Cluster")]
-        Qdrant -->|"Raw Biomechanics Candidates"| Cohere["🎯 Cohere Cross-Encoder<br/>(rerank-v3.5)"]
-        Cohere -->|"Top 3 Reranked Chunks (Qdrant fallback on error)"| Prompt["📝 Context Synthesis Prompt"]
+        Embed -->|"Cosine HNSW Search (Top 25)"| Qdrant[("Qdrant Cloud Cluster")]
+        Qdrant -->|"Raw Biomechanics Candidates"| Cohere["Cohere Cross-Encoder<br/>(rerank-v3.5)"]
+        Cohere -->|"Top 3 Reranked Chunks (Qdrant fallback on error)"| Prompt["Context Synthesis Prompt"]
     end
 
     Calc --> Prompt
-    Prompt -->|"Structured JSON Schema (temp=0.2)"| LLM["🤖 Gemini 2.5 Flash"]
+    Prompt -->|"Structured JSON Schema (temp=0.2)"| LLM["Gemini 2.5 Flash"]
     LLM -->|"Pydantic Verified Schema"| API
     API -->|"Recommendation Response"| Client
-    Client -->|"Local Persistence Cache"| Cache[("💾 SharedPreferences")]
+    Client -->|"Local Persistence Cache"| Cache[("SharedPreferences")]
 ```
 
 ---
 
-## 🛡️ Network Safety, Rate Limiting & Resilience
+## Network Safety, Rate Limiting & Resilience
 
 PulseFit AI implements end-to-end network safety across both the Flutter client and the FastAPI backend:
 
@@ -78,18 +67,17 @@ PulseFit AI implements end-to-end network safety across both the Flutter client 
 
 ---
 
-## 👤 Reviewer Guide
+## Reviewer Guide
 
-Recruiters and hiring managers can explore the app immediately without onboarding barriers:
-1. **Zero-Friction Guest Mode**: On launch, anonymous authentication connects seamlessly with Supabase or falls back to local storage—no email or sign-up form required.
+1. **Guest Mode**: On launch, anonymous authentication connects with Supabase or falls back to local storage without an email sign-up form.
 2. **Pre-Loaded Exercises & Routines**: Over 1,300+ categorized exercises and sample workout templates are available immediately on the home screen.
 3. **Interactive Case Study & Architecture Simulator**: Recruiter case studies, interactive RAG simulator, and resume are live at [joelaah.github.io/project-pulsefit.html](https://joelaah.github.io/project-pulsefit.html).
 
 ---
 
-## 🔐 Data Storage & Session Architecture
+## Data Storage & Session Architecture
 
-PulseFit AI demonstrates production-grade data persistence and session management across multiple layers:
+Data persistence and session management layers:
 
 | Layer | Technology | What It Stores |
 |:--|:--|:--|
@@ -108,7 +96,7 @@ PulseFit AI demonstrates production-grade data persistence and session managemen
 
 ---
 
-## 📁 Repository Structure
+## Repository Structure
 
 ```
 fitness_app/
@@ -139,9 +127,9 @@ fitness_app/
 
 ---
 
-## 💳 Personal Trainer Marketplace, Razorpay Split Payments & E2EE Chat
+## Personal Trainer Marketplace, Razorpay Split Payments & E2EE Chat
 
-PulseFit AI incorporates an enterprise-grade Personal Trainer Marketplace with automated split settlement, double-submit protection, and end-to-end encrypted real-time communications:
+Marketplace implementation with split-fee calculation, idempotent order creation, and client-side encrypted messaging (see caveats below for sandbox and static-key limitations):
 
 ### 1. Razorpay Route Split Settlement & Platform Fee Engine
 - **Deterministic 10% Platform Cut**: Fee splits calculated with high-precision `Decimal` arithmetic rounded via `ROUND_HALF_UP`, guaranteeing the invariant:
@@ -167,14 +155,14 @@ PulseFit AI incorporates an enterprise-grade Personal Trainer Marketplace with a
 - **Row-Level Security (RLS)**: Enforced across all **11 tables / 39 RLS policies** in `supabase_schema.sql` (including the 5 marketplace & chat tables: `trainer_profiles`, `payment_transactions`, `chat_conversations`, `chat_messages`, `encryption_keys`).
 
 ### 5. Verified Test Results Across the Ecosystem
-- **Flutter/Dart Unit & Widget Suite (`test/`)**: **677/677 passed** across 59 files (`flutter test --no-pub`).
-- **RAG & Math Guardrail Suite (`fitness-rag-api/tests/`)**: **108/108 passed** (`test_fitness_math.py`: 35, `test_fitness_math_edge_cases.py`: 25, `test_math_guardrails.py`: 15, `test_nutrition_router.py`: 14, `test_rag_pipeline.py`: 6, `test_schema_drift_and_fallback.py`: 13 — with mocked GenAI/Qdrant/Cohere/Supabase). Note: `scripts/test_pipeline_verification.py` requires a live `:8000` server.
-- **Python Integration, E2E & Security Suite (`tests/`)**: **199 passed, 1 skipped** in GitHub Actions CI (`200` collected; `test_schema_file_includes_anonymous_cleanup_policy` skips in CI because `supabase_schema.sql` is excluded from the public repo). All marketplace, payment, E2EE, and RLS tests pass.
+- **Flutter/Dart Unit & Widget Suite (`test/`)**: **677/677 passed** across 59 files (recorded in `TEST_READY.md`; `656` static `test()`/`testWidgets()` blocks).
+- **RAG & Math Guardrail Suite (`fitness-rag-api/tests/`)**: **108/108 passed** (verified locally in `22.92s`; `test_fitness_math.py`: 35, `test_fitness_math_edge_cases.py`: 25, `test_math_guardrails.py`: 15, `test_nutrition_router.py`: 14, `test_rag_pipeline.py`: 6, `test_schema_drift_and_fallback.py`: 13 — with mocked GenAI/Qdrant/Cohere/Supabase). Note: `scripts/test_pipeline_verification.py` requires a live `:8000` server.
+- **Python Integration, E2E & Security Suite (`tests/`)**: **199 passed, 1 skipped** in GitHub Actions CI (`200` passed locally in `18.59s` with `supabase_schema.sql` present; `test_schema_file_includes_anonymous_cleanup_policy` skips in CI because `supabase_schema.sql` is excluded from the public repo). All marketplace, payment, E2EE, and RLS tests pass.
 - **Detailed Report**: Read the complete breakdown in [MARKETPLACE_SECURITY_AND_TESTING.md](MARKETPLACE_SECURITY_AND_TESTING.md).
 
 ---
 
-## 📊 Staging Infrastructure & Concurrency Load Test
+## Staging Infrastructure & Concurrency Load Test
 
 PulseFit AI was tested against the local in-memory Python staging server (`mock_supabase_server.py` on `127.0.0.1:54321`) under a **500 concurrent virtual user** swarm simulated with Locust (local CSV/HTML reports are written to gitignored `reports/`):
 
@@ -188,11 +176,11 @@ PulseFit AI was tested against the local in-memory Python staging server (`mock_
 | **95th Percentile (p95)** | **310 ms** (p99: 490 ms) | < 800 ms | Measured (Mock) |
 
 > *\*Scope note: This Locust run targeted the local in-memory `mock_supabase_server.py` rather than live Supabase/Render, and `locustfile.py:224` counted `2.0B` `/exercises` responses and `404` responses on `/rest/v1/rpc/get_workout_recommendation` as successes.*  
-> 📖 **Full Telemetry & Docker Setup**: See the case study in [STAGING_AND_PERFORMANCE_CASE_STUDY.md](STAGING_AND_PERFORMANCE_CASE_STUDY.md).
+> **Full Telemetry & Docker Setup**: See the case study in [STAGING_AND_PERFORMANCE_CASE_STUDY.md](STAGING_AND_PERFORMANCE_CASE_STUDY.md).
 
 ---
 
-## 🚀 Getting Started
+## Getting Started
 
 ### Prerequisites
 - [Flutter SDK](https://flutter.dev/docs/get-started/install) (v3.22+)
@@ -224,9 +212,10 @@ flutter build web --release --base-href /fitness_app/
 ```
 
 ---
-## 📜 Acknowledgments & Data Sources
+## Acknowledgments & Data Sources
 - **Exercise Database:** Exercise movements and instructional data are sourced from the open-source [`hasaneyldrm/exercises-dataset`](https://github.com/hasaneyldrm/exercises-dataset) under the MIT License.
-## 👨‍💻 Author
+
+## Author
 
 **Joel Lalruatkima**  
 - **Portfolio:** [https://joelaah.github.io/](https://joelaah.github.io/)  
