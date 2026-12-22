@@ -31,6 +31,17 @@ class EncryptedPayload {
   };
 }
 
+/// Thrown when a peer's X25519 public key cannot be resolved from cache or backend.
+class MissingPeerPublicKeyException implements Exception {
+  const MissingPeerPublicKeyException(this.peerUserId);
+
+  final String peerUserId;
+
+  @override
+  String toString() =>
+      'MissingPeerPublicKeyException: no X25519 public key available for peer $peerUserId';
+}
+
 /// Service implementing Signal-Protocol-style client-side end-to-end
 /// encryption.
 ///
@@ -207,11 +218,8 @@ class CryptoService {
       }
     }
 
-    // Default / fallback deterministic key for offline / preview mode
-    final fallbackBytes = List<int>.generate(32, (i) => (i * 7 + 13) % 256);
-    final fallback = base64.encode(fallbackBytes);
-    _peerPublicKeys[peerUserId] = fallback;
-    return fallback;
+    // Fail closed rather than deriving shared secrets from a deterministic fake key.
+    throw MissingPeerPublicKeyException(peerUserId);
   }
 
   /// Derives symmetric 256-bit AES-GCM key for communication with [peerUserId]

@@ -38,7 +38,7 @@ python -m pytest tests/ --ignore=tests/test_backend_payment_math_and_tamper.py -
 
 ## Known Limitations
 
-- **Static E2EE keys (no forward secrecy):** `crypto_service.dart` stores static per-pair keys in plaintext `SharedPreferences` and includes a deterministic fallback `(i * 7 + 13) % 256` (`crypto_service.dart:211`). Ephemeral ECDH ratcheting is not implemented.
+- **Static E2EE keys (no forward secrecy):** `crypto_service.dart` stores static per-pair keys in plaintext `SharedPreferences`. Missing peer public keys fail closed with `MissingPeerPublicKeyException`; ephemeral ECDH ratcheting is not implemented.
 - **Sandbox payment flow:** Razorpay Route transfers use placeholder `acc_trainer_<id[:12]>` IDs and Flutter opens `RazorpaySandboxDialog`; `payment_service.dart` returns `true` on mock fallback.
 - **Mock-only Locust benchmark:** The documented `500`-user / `676.17` RPS (`20,002` requests, `310 ms` p95, `0.04%` error rate) run targeted local in-memory `mock_supabase_server.py`, not live Supabase/Render, and `locustfile.py:224` counted `2.0B` `/exercises` and `404` RPC responses as successes.
 - **No cloud sync retry queue:** Failed Supabase writes log via `debugPrint` without a background retry queue.
@@ -48,5 +48,5 @@ python -m pytest tests/ --ignore=tests/test_backend_payment_math_and_tamper.py -
 
 - **Executed Python CI (`.github/workflows/deploy.yml`):** `199 passed, 1 skipped` (`python -m pytest tests/ --ignore=tests/test_backend_payment_math_and_tamper.py -v`).
 - **Executed Python local run:** `200 passed, 8 warnings in 18.59s` (with `supabase_schema.sql` present).
-- **Dart test suite (`test/`):** `677 tests passed` in GitHub Actions CI (`deploy.yml`, run `50813171295`); `59` test files containing `656` static `test()`/`testWidgets()` blocks. Not re-executed locally in this documentation session.
+- **Dart test suite (`test/`):** `678 tests passed` in GitHub Actions CI (`deploy.yml`); `59` test files containing `657` static `test()`/`testWidgets()` blocks.
 - **Data attribution:** Exercise catalog sourced from [`hasaneyldrm/exercises-dataset`](https://github.com/hasaneyldrm/exercises-dataset) (MIT).

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:fitness_app/features/chat/services/crypto_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Wire payload for E2E Encrypted Chat messages matching PROJECT.md § Cryptographic Protocol Contract.
@@ -133,6 +134,14 @@ void main() {
 
       expect(tamperedBytes, isNot(equals(validCiphertextBytes)));
       expect(base64.encode(tamperedBytes), isNot(equals(base64.encode(validCiphertextBytes))));
+    });
+
+    test('CryptoService.getPeerPublicKey fails closed when no key is registered or fetched', () async {
+      final service = CryptoService(storagePrefix: 'fail_closed_test');
+      await expectLater(
+        () => service.getPeerPublicKey('missing-peer-id'),
+        throwsA(isA<MissingPeerPublicKeyException>()),
+      );
     });
   });
 }
