@@ -48,5 +48,5 @@ python -m pytest tests/ --ignore=tests/test_backend_payment_math_and_tamper.py -
 
 - **Executed Python CI (`.github/workflows/deploy.yml`):** `199 passed, 1 skipped` (`python -m pytest tests/ --ignore=tests/test_backend_payment_math_and_tamper.py -v`).
 - **Executed Python local run:** `200 passed, 8 warnings in 18.59s` (with `supabase_schema.sql` present).
-- **Dart test suite (`test/`):** `59` test files containing `656` static `test()`/`testWidgets()` blocks. Historical `TEST_READY.md` recorded `677/677` passing; not re-executed locally in this documentation session.
+- **Dart test suite (`test/`):** `677 tests passed` in GitHub Actions CI (`deploy.yml`, run `50813171295`); `59` test files containing `656` static `test()`/`testWidgets()` blocks. Not re-executed locally in this documentation session.
 - **Data attribution:** Exercise catalog sourced from [`hasaneyldrm/exercises-dataset`](https://github.com/hasaneyldrm/exercises-dataset) (MIT).
