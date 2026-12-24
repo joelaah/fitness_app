@@ -28,7 +28,7 @@ jobs:
       - name: Install Python test dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install pytest fastapi uvicorn pydantic pyjwt cryptography httpx requests locust pillow
+          pip install -r requirements-test.txt
 
       - name: Run Python integration, E2E & security tests
         # test_backend_payment_math_and_tamper.py imports payment_router from sibling fitness-rag-api repo
@@ -57,13 +57,17 @@ jobs:
         run: flutter pub get
 
       - name: Analyze code
-        run: flutter analyze lib/
+        run: flutter analyze lib/ test/
+
+      - name: Run Flutter unit & widget tests (pre-build)
+        # web_release_adversarial_test.dart asserts build/web/ artifacts exist, so it runs post-build.
+        run: flutter test $(find test -name '*_test.dart' ! -name 'web_release_adversarial_test.dart' | sort)
 
       - name: Build Web
         run: flutter build web --release --base-href "/fitness_app/"
 
-      - name: Run Flutter unit & widget tests
-        run: flutter test
+      - name: Verify web release artifacts & widget tests
+        run: flutter test test/web_release_adversarial_test.dart
 
       - name: Prepare GH Pages assets
         run: |

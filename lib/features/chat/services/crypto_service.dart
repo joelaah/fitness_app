@@ -42,8 +42,7 @@ class MissingPeerPublicKeyException implements Exception {
       'MissingPeerPublicKeyException: no X25519 public key available for peer $peerUserId';
 }
 
-/// Service implementing Signal-Protocol-style client-side end-to-end
-/// encryption.
+/// Static X25519 + HKDF-SHA256 + AES-256-GCM encryption (no Double Ratchet / forward secrecy).
 ///
 /// Features:
 /// - X25519 ECDH key agreement.
