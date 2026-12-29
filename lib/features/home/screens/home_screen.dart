@@ -68,7 +68,7 @@ class HomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: 20),
 
-              // â”€â”€ Pulse Fit Check Bio-HUD Cockpit Teaser â”€â”€
+              // ── Pulse Fit Check Bio-HUD Cockpit Teaser ──
               InkWell(
                 onTap: () {
                   Navigator.of(context).push(
@@ -144,7 +144,7 @@ class HomeScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'Optimal CNS Recovery â€¢ PR Candidate',
+                              'Optimal CNS Recovery \u2022 PR Candidate',
                               style: GoogleFonts.inter(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,

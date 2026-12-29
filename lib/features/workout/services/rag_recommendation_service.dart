@@ -304,6 +304,9 @@ class RagRecommendationService {
           }
 
           return recommendation;
+        } else if (response.statusCode == 401) {
+          debugPrint('RAG API returned 401 (unauthenticated); using local starter recommendation.');
+          return buildLocalFallbackRecommendation(sessions);
         } else if (response.statusCode == 429) {
           // Server-side rate limit — do NOT retry
           throw RateLimitException(
@@ -576,6 +579,14 @@ class RagRecommendationService {
 
         if (response.statusCode == 200) {
           return jsonDecode(response.body) as Map<String, dynamic>;
+        } else if (response.statusCode == 401) {
+          debugPrint('RAG chat returned 401 (unauthenticated); returning sign-in guidance.');
+          return {
+            'reply':
+                'Sign in to chat with the live AI Coach backend. Until then, explore the starter routines and exercise library offline.',
+            'sources': ['Local Coach Guide'],
+            'pipeline_source': 'local_fallback',
+          };
         } else if (response.statusCode == 429) {
           throw RateLimitException(
             'The AI server is busy. Please try again in a minute.',

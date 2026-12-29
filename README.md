@@ -31,7 +31,7 @@ python -m pytest tests/ --ignore=tests/test_backend_payment_math_and_tamper.py -
 
 ## Security & Data Integrity
 
-- **Postgres RLS & triggers (`supabase_schema.sql`):** `11` tables, `39` RLS policies, and `11` triggers (including `BEFORE INSERT OR UPDATE` fee/status guards on marketplace and payment tables).
+- **Postgres RLS & triggers (`fitness-rag-api/supabase_schema.sql` + `fitness_app/migrations/`):** `11` tables, `39` RLS policies, and `11` triggers combined (`5`/`17`/`0` in `fitness-rag-api/supabase_schema.sql`, plus `6`/`22`/`11` across `migrations/02_marketplace_payments_chat.sql`–`05_profile_body_metrics.sql`, including `BEFORE INSERT OR UPDATE` fee/status guards on marketplace and payment tables).
 - **Dual-layer payment idempotency:** Single-instance `IdempotencyLockManager` plus Postgres `UNIQUE (idempotency_key)` (`23505`) collision replay; signature verification uses `hmac.compare_digest` and `/payments/verify` enforces `Depends(resolve_caller_id)` in `fitness-rag-api/payment_router.py`.
 - **Client-side chat encryption (`lib/features/chat/services/crypto_service.dart`):** X25519 ECDH key agreement, HKDF-SHA256 derivation, and AES-256-GCM encryption (`96`-bit nonce, `128`-bit tag) so `chat_messages` stores ciphertext only.
 - **Offline fallback:** Runs without signup via anonymous auth or local `SharedPreferences`; cold starts (`sessions_analyzed == 0`) return starter JSON without calling vector retrieval or the LLM.
@@ -42,7 +42,7 @@ python -m pytest tests/ --ignore=tests/test_backend_payment_math_and_tamper.py -
 - **Sandbox payment flow:** Razorpay Route transfers use placeholder `acc_trainer_<id[:12]>` IDs and Flutter opens `RazorpaySandboxDialog`; `payment_service.dart` returns `true` on mock fallback.
 - **Mock-only Locust benchmark:** The documented `500`-user / `676.17` RPS (`20,002` requests, `310 ms` p95, `0.04%` error rate) run targeted local in-memory `mock_supabase_server.py`, not live Supabase/Render, and `locustfile.py:224` counted `2.0B` `/exercises` and `404` RPC responses as successes.
 - **No cloud sync retry queue:** Failed Supabase writes log via `debugPrint` without a background retry queue.
-- **Public repo excludes `supabase_schema.sql`:** One schema-file test skips in GitHub Actions CI for this reason.
+- **Public repo excludes `supabase_schema.sql`:** Base `supabase_schema.sql` lives in `fitness-rag-api` while marketplace/nutrition migrations live in `fitness_app/migrations/`; one schema-file test skips in GitHub Actions CI for this reason.
 
 ## Verification
 

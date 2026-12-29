@@ -76,11 +76,16 @@ class FitnessApp extends StatelessWidget {
       providers: [
         BlocProvider<AiCoachBloc>(
           create: (ctx) {
-            final workoutProvider = ctx.read<WorkoutProvider>();
-            return AiCoachBloc()
-              ..add(AiCoachRecommendationsRequested(
+            final bloc = AiCoachBloc();
+            final hasSession = SupabaseConfig.isInitialized &&
+                Supabase.instance.client.auth.currentSession != null;
+            if (hasSession) {
+              final workoutProvider = ctx.read<WorkoutProvider>();
+              bloc.add(AiCoachRecommendationsRequested(
                 sessions: workoutProvider.historyRepository.getAll(),
               ));
+            }
+            return bloc;
           },
         ),
         BlocProvider<ChatBloc>(
