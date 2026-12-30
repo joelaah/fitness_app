@@ -38,8 +38,9 @@ DEFAULT_PORT = 54321
 DEFAULT_HOST = "0.0.0.0"
 
 JWT_SECRET = os.getenv("JWT_SECRET", "super-secret-jwt-token-with-at-least-32-characters-long")
-ANON_KEY = os.getenv("SUPABASE_ANON_KEY", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.mock_anon")
-SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.mock_service_role")
+# MOCK — synthetic local test placeholders, not credentials
+ANON_KEY = os.getenv("SUPABASE_ANON_KEY", "mock-anon-key-local-only")
+SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "mock-service-role-key-local-only")
 
 logging.basicConfig(
     level=logging.INFO,

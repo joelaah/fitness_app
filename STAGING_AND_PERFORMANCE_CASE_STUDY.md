@@ -9,7 +9,7 @@
 
 ## 🎯 Executive Elevator Pitch (30-Second Interview Intro)
 
-> *"In PulseFit AI, I built an isolated staging and load-testing harness before production rollout: a local in-memory Supabase staging replica (`mock_supabase_server.py`) emulating GoTrue Auth, PostgREST, and 14 core RLS rules (matching key policies from the 11-table / 39-RLS production schema), an automated multi-user pytest suite asserting tenant isolation under concurrent bursts, and a Python Locust load test. Against the local in-memory mock server under a 500-user simulated swarm, the run processed 20,002 requests at 676.17 req/s with 8 failures (0.04%), a 160ms median, and a 310ms p95—with `/exercises` returning 2.0B mock payloads and 404 RPC probes counted as successes in `locustfile.py`."*
+> *"In PulseFit AI, I built an isolated staging and load-testing harness before production rollout: a local in-memory Supabase staging replica (`mock_supabase_server.py`) emulating GoTrue Auth, PostgREST, and 14 core RLS rules (matching key policies from the 11-table / 39-RLS production schema), an automated multi-user pytest suite asserting tenant isolation under concurrent bursts, and a Python Locust load test. Against the local in-memory mock server under a 500-user simulated swarm, the historical Oct 2026 run processed 20,002 requests at 676.17 req/s with a 160ms median and 310ms p95—with `/exercises` returning a 2-byte empty array (`[]`) and the earlier script revision counting 404 RPC probes as successes. `staging/locust/locustfile.py` has since been updated to treat only `2xx` responses as successes."*
 
 ---
 
@@ -25,7 +25,7 @@ graph TD
 
     subgraph "Automated Testing & Gate Barrier"
         IT["🧪 Multi-User Integration Tests (Pytest)"]
-        E2E["🛡️ Opaque-Box E2E & Integration Suite (203 Python / 677 Dart)"]
+        E2E["🛡️ Opaque-Box E2E & Integration Suite (199 Python CI / 678 Dart CI)"]
         SEC["🔒 Adversarial Security & RLS Probes"]
     end
 
@@ -108,26 +108,26 @@ During the 500-user Locust run (`reports\loadtest_20261012_183022_u500_stats.csv
 | **Simulated Concurrency** | **500 Active Personas** | Target Peak Load | ✅ Achieved (Local Mock) |
 | **Total Requests Handled** | **20,002 requests** | > 10,000 requests | ✅ Completed |
 | **System Throughput** | **676.17 requests/second** | > 100 req/s | ✅ Measured (Local Mock) |
-| **Nominal Success Rate** | **99.96%** (19,994 / 20,002) | > 99.5% | ⚠️ See Scope Caveats |
-| **Failure Count** | **8 failures (0.04%)** | < 1.0% | ✅ Measured (Local Mock) |
+| **Nominal Success Rate** | **Not claimed** (see caveats) | `2xx`-only metric | ⚠️ Historical script counted `404` as success |
+| **Recorded Locust Failures (old script)** | **8 recorded** | N/A | ⚠️ Excludes `404` RPC responses masked by prior script |
 | **Median Response Time (p50)** | **160 ms** | < 250 ms | ✅ Measured (Local Mock) |
 | **95th Percentile (p95)** | **310 ms** | < 500 ms | ✅ Measured (Local Mock) |
 | **99th Percentile (p99)** | **490 ms** | < 1,000 ms | ✅ Measured (Local Mock) |
 
 > **Benchmark Scope & Methodology Caveats**:
 > 1. Executed against the **local in-memory `mock_supabase_server.py`** (`127.0.0.1:54321`), not live Supabase Cloud PostgreSQL or Render Free.
-> 2. `GET /rest/v1/exercises` requests returned `2.0B` (`[]`) payloads from the empty mock table (`Avg Content Size = 2.0`).
-> 3. `POST /rest/v1/rpc/get_workout_recommendation` returned HTTP `404` on the mock server, which `locustfile.py:224` explicitly marked as a success (`response.success()`).
+> 2. `GET /rest/v1/exercises` requests returned a 2-byte empty array (`[]`) payload from the empty mock table (`Avg Content Size = 2.0`).
+> 3. `POST /rest/v1/rpc/get_workout_recommendation` returned HTTP `404` on the mock server, which the earlier revision of `staging/locust/locustfile.py` explicitly marked as a success (`response.success()`). `staging/locust/locustfile.py` has now been updated so only `2xx` responses count as success; no error-rate headline claim should be made until re-run against a seeded/live backend.
 
 ### Endpoint Breakdown Under 500-User Mock Staging Run
 
 | Endpoint / Action | Volume | Failures | Median | p95 | Req/s |
 |---|---|---|---|---|---|
 | `POST /auth/v1/signup` (dynamic JWT generation) | 500 | 0 (0%) | 210 ms | 1,200 ms | 16.90 req/s |
-| `GET /rest/v1/exercises (browse)` *(2.0B mock)* | 1,093 | 0 (0%) | 210 ms | 360 ms | 36.95 req/s |
-| `GET /rest/v1/exercises (filter muscle)` *(2.0B mock)* | 704 | 0 (0%) | 200 ms | 330 ms | 23.80 req/s |
-| `GET /rest/v1/exercises (single detail)` *(2.0B mock)* | 373 | 0 (0%) | 200 ms | 360 ms | 12.61 req/s |
-| `POST /rest/v1/rpc/get_workout_recommendation` *(404→success)* | 268 | 8 (2.99%) | 230 ms | 680 ms | 9.06 req/s |
+| `GET /rest/v1/exercises (browse)` *(2-byte empty array `[]`)* | 1,093 | 0 (0%) | 210 ms | 360 ms | 36.95 req/s |
+| `GET /rest/v1/exercises (filter muscle)` *(2-byte empty array `[]`)* | 704 | 0 (0%) | 200 ms | 330 ms | 23.80 req/s |
+| `GET /rest/v1/exercises (single detail)` *(2-byte empty array `[]`)* | 373 | 0 (0%) | 200 ms | 360 ms | 12.61 req/s |
+| `POST /rest/v1/rpc/get_workout_recommendation` *(old script marked 404→success)* | 268 | 8 recorded | 230 ms | 680 ms | 9.06 req/s |
 | `POST /rest/v1/workout_sessions (create)` | 1,756 | 0 (0%) | 190 ms | 330 ms | 59.36 req/s |
 | `POST /rest/v1/workout_exercises (add)` | 3,458 | 0 (0%) | 150 ms | 270 ms | 116.90 req/s |
 | `POST /rest/v1/workout_sets (log set)` | **10,210** | **0 (0%)** | **160 ms** | **290 ms** | **345.15 req/s** |
@@ -139,8 +139,8 @@ During the 500-user Locust run (`reports\loadtest_20261012_183022_u500_stats.csv
 
 Current observed verification results across the PulseFit repositories:
 
-1. **`D:\fitness_app\test\` (Flutter/Dart Unit & Widget Suite)**: **677/677 Passed** across 59 files (`04:27`).
-2. **`D:\Rag\tests\` (RAG, Math Guardrails & Nutrition Suite, mocked APIs)**: **83/83 Passed** (`15.61s`: `test_fitness_math.py`: 35, `test_math_guardrails.py`: 15, `test_nutrition_router.py`: 14, `test_rag_pipeline.py`: 6, `test_schema_drift_and_fallback.py`: 13). Note: `D:\Rag\test_pipeline_verification.py` requires a live `:8000` server.
+1. **`D:\fitness_app\test\` (Flutter/Dart Unit & Widget Suite)**: **678/678 Passed** in CI run [`52495977718`](https://github.com/joelaah/fitness_app/actions/runs/52495977718) (`2026-12-29`): `667` pre-build + `11` post-build across 59 files (`657` static `test()`/`testWidgets()` blocks).
+2. **`D:\Rag\tests\` (RAG, Math Guardrails & Nutrition Suite, mocked APIs)**: **117/117 Passed** in CI run [`52495951198`](https://github.com/joelaah/fitness-rag-api/actions/runs/52495951198) (`2026-12-29`). Note: `scripts/verify_pipeline.py` (renamed from `test_pipeline_verification.py`) requires a live `:8000` server.
 3. **`D:\fitness_app\tests\` (Python Integration, Mock Supabase & E2E Suite)**: **200 Passed, 3 Failed** (203 collected in `20.27s`). All mock Supabase (`28/28`), multi-user RLS (`4/4`), marketplace, payment, and E2EE tests pass; 3 RAG integration tests (`test_f3_05_rag_recommendation_integration`, `test_interaction_f2_seed_pipeline_with_f10_rag_performance`, `test_scenario_03_ai_coach_recommendation_flood`) fail with `TypeError` at `D:\Rag\api.py:1196` because `rag_test_adapter.py:24-25` mock returns a `list`.
 
 ---

@@ -20,6 +20,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Checkout sibling fitness-rag-api for payment tamper tests
+        uses: actions/checkout@v4
+        with:
+          repository: joelaah/fitness-rag-api
+          path: _rag_ci
+
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
@@ -31,8 +37,9 @@ jobs:
           pip install -r requirements-test.txt
 
       - name: Run Python integration, E2E & security tests
-        # test_backend_payment_math_and_tamper.py imports payment_router from sibling fitness-rag-api repo
-        run: python -m pytest tests/ --ignore=tests/test_backend_payment_math_and_tamper.py -v
+        env:
+          FITNESS_RAG_API_DIR: ${{ github.workspace }}/_rag_ci
+        run: python -m pytest tests/ -v
 
   build-and-deploy:
     concurrency:

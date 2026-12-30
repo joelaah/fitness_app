@@ -18,7 +18,8 @@ import uuid
 from locust import HttpUser, task, between, events, tag
 
 
-ANON_KEY = os.getenv("SUPABASE_ANON_KEY", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.mock_anon")
+# MOCK — synthetic local test placeholder, not a credential
+ANON_KEY = os.getenv("SUPABASE_ANON_KEY", "mock-anon-key-local-only")
 SAMPLE_EXERCISES = [
     "Barbell Bench Press", "Barbell Squat", "Conventional Deadlift",
     "Overhead Press", "Pull Up", "Dumbbell Incline Press",
@@ -59,11 +60,7 @@ class PulseFitBaseUser(HttpUser):
                 self.headers["Authorization"] = f"Bearer {self.access_token}"
                 resp.success()
             else:
-                # Fallback to dev token if mock allows dev tokens
-                self.access_token = f"dev-user-{self.user_uuid}"
-                self.user_id = str(uuid.uuid4())
-                self.headers["Authorization"] = f"Bearer {self.access_token}"
-                resp.success()
+                resp.failure(f"Signup returned unexpected HTTP {resp.status_code}")
 
 
 class ExerciseCatalogBrowser(PulseFitBaseUser):
@@ -220,8 +217,9 @@ class AICoachRequester(PulseFitBaseUser):
             catch_response=True,
             name="/rest/v1/rpc/get_workout_recommendation",
         ) as resp:
-            # 200 (success), 404 (if rpc routes to standalone microservice), or 429 (rate-limited) are acceptable
-            if resp.status_code in (200, 201, 404, 429):
+            # Count strictly 2xx responses as successes so unexpected 404/429 responses
+            # are surfaced in Locust's error rate instead of masked as green.
+            if 200 <= resp.status_code < 300:
                 resp.success()
             else:
-                resp.failure(f"Unexpected status code {resp.status_code}")
+                resp.failure(f"Unexpected non-2xx status code {resp.status_code}")

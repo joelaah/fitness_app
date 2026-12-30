@@ -81,8 +81,8 @@ python staging\mock_supabase_server.py --port 54321
 cd D:\Rag
 $env:PORT="8000"
 $env:SUPABASE_URL="http://localhost:54321"
-$env:SUPABASE_ANON_KEY="mock-anon-key"
-$env:SUPABASE_SERVICE_ROLE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.mock_service_role"
+$env:SUPABASE_ANON_KEY="mock-anon-key-local-only"
+$env:SUPABASE_SERVICE_ROLE_KEY="mock-service-role-key-local-only"  # MOCK — local test placeholder, not a credential
 
 # Note: MOCK_LLM_FOR_STRESS_TEST=true is defined in .env.staging.example / docker-compose.staging.yml
 # as a staging placeholder, though D:\Rag\api.py does not branch on it directly (sessions_analyzed == 0
@@ -136,8 +136,8 @@ curl http://localhost:8000/health
 # 3. Test Dev-Token Auth on RAG API (api.py currently accepts dev-user-* / test-token in dev/staging)
 curl -H "Authorization: Bearer dev-user-test-01" -H "Content-Type: application/json" -d '{"force_refresh": true, "recent_sessions": []}' http://localhost:8000/recommend
 
-# 4. Verify PostgREST Table Query with RLS Bypass (Service Role)
-curl -H "apikey: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.mock_service_role" "http://localhost:54321/rest/v1/workout_sessions?limit=5"
+# 4. Verify PostgREST Table Query with RLS Bypass (Mock Service Role placeholder — not a credential)
+curl -H "apikey: mock-service-role-key-local-only" "http://localhost:54321/rest/v1/workout_sessions?limit=5"
 ```
 
 ---

@@ -34,8 +34,9 @@ import requests
 # ---------------------------------------------------------------------------
 
 DEFAULT_LOCAL_TARGET = "http://127.0.0.1:54321"
-DEFAULT_SERVICE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.mock_service_role"
-DEFAULT_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.mock_anon"
+# MOCK — synthetic local test placeholders, not credentials
+DEFAULT_SERVICE_KEY = "mock-service-role-key-local-only"
+DEFAULT_ANON_KEY = "mock-anon-key-local-only"
 DEFAULT_EXERCISES_PATH = Path("assets/data/exercises.json")
 DEFAULT_OUTPUT_USERS = Path("staging/seeded_users.json")
 JWT_SECRET = os.getenv("JWT_SECRET", "super-secret-jwt-token-with-at-least-32-characters-long")
@@ -717,6 +718,7 @@ def main() -> None:
     output_path.parent.mkdir(parents=True, exist_ok=True)
     users_export = [
         {
+            "_warning": "MOCK — synthetic local test value, not a credential",
             "id": u.id,
             "email": u.email,
             "password": u.password,

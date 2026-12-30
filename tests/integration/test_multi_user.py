@@ -36,7 +36,7 @@ def create_authenticated_user(client: TestClient, prefix: str = "user") -> dict:
     token = data["access_token"]
     headers = {
         "Authorization": f"Bearer {token}",
-        "apikey": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.mock_anon",
+        "apikey": "mock-anon-key-local-only",  # MOCK — not a credential
         "Content-Type": "application/json",
     }
     return {
