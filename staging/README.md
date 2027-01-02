@@ -78,14 +78,14 @@ python staging\mock_supabase_server.py --port 54321
 
 ### Step 2: Launch RAG Backend (Terminal 2)
 ```powershell
-cd D:\Rag
+cd ..\fitness-rag-api
 $env:PORT="8000"
 $env:SUPABASE_URL="http://localhost:54321"
 $env:SUPABASE_ANON_KEY="mock-anon-key-local-only"
 $env:SUPABASE_SERVICE_ROLE_KEY="mock-service-role-key-local-only"  # MOCK — local test placeholder, not a credential
 
 # Note: MOCK_LLM_FOR_STRESS_TEST=true is defined in .env.staging.example / docker-compose.staging.yml
-# as a staging placeholder, though D:\Rag\api.py does not branch on it directly (sessions_analyzed == 0
+# as a staging placeholder, though api.py does not branch on it directly (sessions_analyzed == 0
 # short-circuits to a starter response without calling Qdrant/Gemini).
 
 uvicorn api:app --host 127.0.0.1 --port 8000
@@ -94,7 +94,7 @@ uvicorn api:app --host 127.0.0.1 --port 8000
 
 ### Step 3: Seed Staging Database (Terminal 3)
 ```powershell
-cd D:\fitness_app
+cd ..\fitness_app
 python scripts\seed_staging.py --target local --users 50 --workouts-per-user 10
 ```
 This populates:

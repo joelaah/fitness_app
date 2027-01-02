@@ -13,8 +13,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// Handles authentication, payload serialization, error states, local caching,
 /// client-side rate limiting, and input sanitization.
 ///
-/// Includes automatic warm-up pinging and exponential backoff retry logic (1s, 2s, 4s)
-/// with 15s timeout to handle cold starts and transient network failures resiliently.
+/// Includes optional warm-up pinging (10s timeout) and 1 automatic retry
+/// (`_maxRetries = 1`) with 7s per-request timeout (`_requestTimeout = 7s`)
+/// to surface cold starts cleanly without blocking requests for 30s.
 class RagRecommendationService {
   RagRecommendationService({
     String? baseUrl,
@@ -26,8 +27,9 @@ class RagRecommendationService {
         _prefs = prefs,
         _client = client ?? http.Client(),
         _retryDelayProvider = retryDelayProvider {
-    // Fire-and-forget warm-up ping so the server starts waking immediately
-    if (!skipWarmUp) {
+    // Fire-and-forget warm-up ping only when backend auth is configured (skip
+    // unauthenticated web guest builds to avoid avoidable 429/CORS startup noise).
+    if (!skipWarmUp && !(kIsWeb && kReleaseMode && !SupabaseConfig.isConfigured)) {
       warmUp();
     }
   }
@@ -103,7 +105,19 @@ class RagRecommendationService {
 
   // ── Auth ────────────────────────────────────────────────────────────
 
+  /// Whether the client has an active authenticated Supabase session.
+  bool get hasAuthenticatedSession {
+    if (!SupabaseConfig.isInitialized) return false;
+    try {
+      final session = Supabase.instance.client.auth.currentSession;
+      return session != null && session.accessToken.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Get the current authorization token from Supabase or fallback dev token
+  /// (never sends a dev token from unauthenticated web release builds).
   String _getAuthToken() {
     if (SupabaseConfig.isInitialized) {
       try {
@@ -114,6 +128,9 @@ class RagRecommendationService {
       } catch (_) {
         // Supabase not initialized or running in standalone mode
       }
+    }
+    if (kIsWeb && kReleaseMode) {
+      return '';
     }
     return 'dev-user-local';
   }
@@ -539,6 +556,16 @@ class RagRecommendationService {
     final url = Uri.parse('$_baseUrl/chat');
     final token = _getAuthToken();
 
+    // Avoid sending guaranteed-401 requests from unauthenticated web release builds.
+    if (token.isEmpty) {
+      return {
+        'reply':
+            'Running in guest / offline mode: local workout logging and starter routines work on this device without signing in. Live AI Coach chat requires signing in to an authenticated backend.',
+        'sources': ['Offline Guest Mode'],
+        'pipeline_source': 'local_fallback',
+      };
+    }
+
     // 3. Record timestamp for rate-limiting
     final now = DateTime.now();
     _lastChatRequestTime = now;
@@ -607,7 +634,7 @@ class RagRecommendationService {
         rethrow;
       } on TimeoutException catch (e) {
         lastError = e;
-        debugPrint('RAG chat attempt $attempt timed out (>15s threshold reached)');
+        debugPrint('RAG chat attempt $attempt timed out (>${_requestTimeout.inSeconds}s threshold reached)');
         if (attempt >= _maxRetries) break;
       } catch (e) {
         if (e is Exception) lastError = e;
@@ -622,13 +649,13 @@ class RagRecommendationService {
     unawaited(warmUp());
 
     debugPrint(
-      'RAG Chat: Cold start or timeout (>15s) detected ($lastError). Returning fallback guidance.',
+      'RAG Chat: Cold start or timeout (>${_requestTimeout.inSeconds}s) detected ($lastError). Returning fallback guidance.',
     );
 
     // Graceful fallback response when Render backend is waking up
     return {
       'reply':
-          'The AI Coach server is currently spinning up from cold sleep (Render free-tier) or timed out after 3 retries. In the meantime, focus on progressive overload, 7-9 hours of sleep, and stay consistent with your scheduled workouts! Please try asking again in ~30 seconds once the server is awake.',
+          'The AI Coach server is currently spinning up from cold sleep (Render free-tier) or timed out after ${_maxRetries + 1} attempts (${_requestTimeout.inSeconds}s each). In the meantime, focus on progressive overload, 7-9 hours of sleep, and stay consistent with your scheduled workouts! Please try asking again in ~30 seconds once the server is awake.',
       'sources': ['Local Coach Guide'],
       'pipeline_source': 'local_fallback',
     };

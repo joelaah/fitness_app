@@ -64,6 +64,7 @@ class _AiCoachView extends StatefulWidget {
 class _AiCoachViewState extends State<_AiCoachView> {
   final _textController = TextEditingController();
   final _scrollController = ScrollController();
+  bool? _isBackendOnline;
 
   static const _quickPrompts = [
     'How do I apply progressive overload?',
@@ -76,6 +77,21 @@ class _AiCoachViewState extends State<_AiCoachView> {
   @override
   void initState() {
     super.initState();
+    _checkBackendStatus();
+  }
+
+  Future<void> _checkBackendStatus() async {
+    final service = context.read<AiCoachBloc>().service;
+    if (!service.hasAuthenticatedSession) {
+      if (mounted) {
+        setState(() => _isBackendOnline = false);
+      }
+      return;
+    }
+    final ok = await service.checkHealth();
+    if (mounted) {
+      setState(() => _isBackendOnline = ok);
+    }
   }
 
   @override
@@ -88,7 +104,15 @@ class _AiCoachViewState extends State<_AiCoachView> {
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && _scrollController.hasClients) {
-        _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+        final maxExtent = _scrollController.position.maxScrollExtent;
+        _scrollController.jumpTo(maxExtent);
+        // Re-clamp once newly laid out markdown cards report final height.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _scrollController.hasClients) {
+            _scrollController
+                .jumpTo(_scrollController.position.maxScrollExtent);
+          }
+        });
       }
     });
   }
@@ -394,41 +418,62 @@ class _AiCoachViewState extends State<_AiCoachView> {
                             color: AppColors.textPrimary,
                           ),
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 2.5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.primary.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: AppColors.primary.withValues(alpha: 0.35),
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                width: 5,
-                                height: 5,
-                                decoration: const BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: AppColors.primary,
+                        Builder(
+                          builder: (context) {
+                            final isOnline = _isBackendOnline == true;
+                            final isChecking = _isBackendOnline == null;
+                            final hasAuth = context
+                                .read<AiCoachBloc>()
+                                .service
+                                .hasAuthenticatedSession;
+                            final badgeColor = isOnline
+                                ? AppColors.primary
+                                : (isChecking ? Colors.amber : AppColors.textSecondary);
+                            final badgeLabel = isOnline
+                                ? 'ONLINE'
+                                : isChecking
+                                    ? 'CHECKING'
+                                    : (hasAuth ? 'OFFLINE' : 'GUEST');
+                            return Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2.5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: badgeColor.withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: badgeColor.withValues(alpha: 0.35),
                                 ),
                               ),
-                              const SizedBox(width: 4),
-                              Text(
-                                'ONLINE',
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: AppColors.primary,
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.5,
-                                ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 5,
+                                    height: 5,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: badgeColor,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Flexible(
+                                    child: Text(
+                                      badgeLabel,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.labelSmall?.copyWith(
+                                        color: badgeColor,
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: 0.5,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
+                            );
+                          },
                         ),
                       ],
                     ),
@@ -719,63 +764,75 @@ class _AiCoachViewState extends State<_AiCoachView> {
   Widget _buildPromptChips() {
     final chipHeight =
         (42.0 * MediaQuery.textScalerOf(context).scale(1.0)).clamp(42.0, 72.0);
-    return SizedBox(
-      height: chipHeight,
-      child: ListView.separated(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(),
-        itemCount: _quickPrompts.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 10),
-        itemBuilder: (context, idx) {
-          final prompt = _quickPrompts[idx];
-          return Material(
-            color: Colors.transparent,
-            child: Ink(
-              decoration: BoxDecoration(
-                color: AppColors.surfaceElevated.withValues(alpha: 0.75),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.12),
-                  width: 1,
-                ),
-              ),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(20),
-                splashColor: AppColors.primary.withValues(alpha: 0.2),
-                highlightColor: AppColors.primary.withValues(alpha: 0.1),
-                onTap: () => _sendMessage(prompt),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        border: Border(
+          top: BorderSide(
+            color: Colors.white.withValues(alpha: 0.08),
+          ),
+        ),
+      ),
+      child: SizedBox(
+        height: chipHeight,
+        child: ListView.separated(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          itemCount: _quickPrompts.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 10),
+          itemBuilder: (context, idx) {
+            final prompt = _quickPrompts[idx];
+            return Material(
+              color: Colors.transparent,
+              child: Ink(
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceElevated.withValues(alpha: 0.75),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.12),
+                    width: 1,
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.auto_awesome,
-                        size: 13,
-                        color: AppColors.primary,
-                      ),
-                      const SizedBox(width: 7),
-                      Text(
-                        prompt,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.textPrimary,
+                ),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  splashColor: AppColors.primary.withValues(alpha: 0.2),
+                  highlightColor: AppColors.primary.withValues(alpha: 0.1),
+                  onTap: () => _sendMessage(prompt),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.auto_awesome,
+                          size: 13,
+                          color: AppColors.primary,
                         ),
-                        maxLines: 1,
-                        softWrap: false,
-                      ),
-                    ],
+                        const SizedBox(width: 7),
+                        Text(
+                          prompt,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.textPrimary,
+                          ),
+                          maxLines: 1,
+                          softWrap: false,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
@@ -904,18 +961,46 @@ class _AiCoachViewState extends State<_AiCoachView> {
         final messages = state.messages;
         final isSending = state.isSending;
 
+        final showGuestBanner = _isBackendOnline == false &&
+            !context.read<AiCoachBloc>().service.hasAuthenticatedSession;
         return Column(
           children: [
-            // Message list
+            // Message list (includes guest/offline notice inside scroll view so small/scaled viewports never overflow)
             Expanded(
               child: ListView.builder(
                 controller: _scrollController,
                 physics: const BouncingScrollPhysics(),
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                itemCount: messages.length + (isSending ? 1 : 0),
+                    const EdgeInsets.fromLTRB(16, 14, 16, 20),
+                itemCount: messages.length +
+                    (isSending ? 1 : 0) +
+                    (showGuestBanner ? 1 : 0),
                 itemBuilder: (context, index) {
-                  if (isSending && index == messages.length) {
+                  if (showGuestBanner && index == 0) {
+                    return Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceElevated,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.12),
+                        ),
+                      ),
+                      child: const Text(
+                        'Guest / offline mode: local workout logging and starter routines work on this device. Live AI Coach chat requires sign-in.',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: AppColors.textSecondary,
+                          height: 1.35,
+                        ),
+                      ),
+                    );
+                  }
+                  final msgIndex = showGuestBanner ? index - 1 : index;
+                  if (isSending && msgIndex == messages.length) {
                     return Align(
                       alignment: Alignment.centerLeft,
                       child: Container(
@@ -964,9 +1049,9 @@ class _AiCoachViewState extends State<_AiCoachView> {
                     );
                   }
 
-                  final msg = messages[index];
+                  final msg = messages[msgIndex];
                   // If first message and is assistant, render dedicated Welcome Card
-                  if (index == 0 && !msg.isUser) {
+                  if (msgIndex == 0 && !msg.isUser) {
                     return _buildWelcomeCard(context, theme, msg);
                   }
 
